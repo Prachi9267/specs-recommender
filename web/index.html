@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame finder</title>
+<meta name="claude:search" content="A spectacles style finder that reads face shape from a selfie and skin undertone from a wrist photo, using face and hand tracking that runs entirely in the browser. A short quiz on frame size, vibe and lens needs follows, then a results page recommends three frame styles and colours and draws them on the photo as a simple try-on. It ends with a live video try-on, links to search matching frames at eyewear shops, and a feedback form. Similar to an optician's face shape guide or a virtual glasses try-on.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#161616,#f1efeb);--mute:light-dark(#5d5d5a,#a9a6a0);--soft:light-dark(#f2f1ee,#1e1e1d);--line:light-dark(#dcdad5,#34332f);--acc:#e5482d;--accink:light-dark(#c23a21,#ff7a5f);--stage:#191919}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Syne,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:22px;font-weight:800}
+h2{font-size:clamp(30px,4.4vw,48px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+p{margin:.5em 0;max-width:62ch}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:10px max(4vw,16px)}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav a{flex:none;color:var(--mute);text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:500;min-height:44px;display:flex;align-items:center;gap:8px}
+nav a b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--soft);font-size:13px;color:var(--ink)}
+nav a.on{background:var(--ink);color:var(--bg)}nav a.on b{background:var(--acc);color:#fff}
+nav a.done b{background:var(--acc);color:#fff}
+main section{display:none}main section.on{display:block}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);padding:clamp(18px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--stage);border-radius:18px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;color:#eee}
+.stage canvas{width:100%;height:100%;object-fit:contain;display:block}
+.stage canvas.mir{transform:scaleX(-1)}
+.stage svg{width:78%;height:auto}
+.stage .msg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(0,0,0,.72);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px}
+.stage .msg:empty{display:none}
+.stage .bar{position:absolute;left:0;top:0;height:5px;background:var(--acc);width:0;transition:width .2s}
+video{display:none}
+.side>*+*{margin-top:18px}
+.lede{color:var(--mute);font-size:17px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button,.btn{font:600 16px Inter,sans-serif;min-height:46px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.btn:focus-within,.chip:focus-within,nav a:focus-visible{outline:3px solid var(--accink);outline-offset:2px}
+.btn input{position:absolute;width:1px;height:1px;opacity:0}
+.panel{background:var(--soft);border-radius:16px;padding:18px 20px}
+.panel h3{margin-bottom:6px}
+.big{font-family:Syne,Inter,sans-serif;font-size:clamp(34px,5vw,52px);font-weight:800;line-height:1;color:var(--accink);text-transform:capitalize}
+.small{font-size:14px;color:var(--mute)}
+.rows{display:grid;gap:6px;margin-top:10px}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr) 40px;align-items:center;gap:10px;font-size:14px;text-transform:capitalize}
+.track{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--ink);border-radius:6px}
+.row.top .track i{background:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0}
+.chip span{display:flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);cursor:pointer;font-weight:500}
+.chip input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+fieldset{border:0;padding:0;margin:0}
+legend{font-weight:600;font-size:17px;padding:0}
+.q+.q{margin-top:22px}
+.q .small{margin:2px 0 0}
+.tip{border-left:4px solid var(--acc);padding:6px 0 6px 14px}
+.sw{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.sw div{display:flex;gap:8px;align-items:center;font-size:14px}
+.sw i{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:inline-block}
+.hidden{display:none!important}
+.quizgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 40px;padding:clamp(18px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+.quizgrid .q+.q{margin-top:0}
+.foot{padding:0 max(4vw,16px) 40px;max-width:1320px;margin:0 auto}
+.prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.prof div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.prof b{display:block;font-family:Syne,Inter,sans-serif;font-size:22px;text-transform:capitalize;line-height:1.1}
+.prof a{font-size:14px;color:var(--accink)}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;padding:0 max(4vw,16px) 30px;max-width:1320px;margin:0 auto}
+.rec{border:1.5px solid var(--line);border-radius:18px;padding:18px;cursor:pointer;background:var(--bg);text-align:left;display:block;font:inherit;color:inherit;width:100%}
+.rec.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.rec h3{display:flex;gap:10px;align-items:baseline}
+.rec h3 small{font:600 14px Inter;color:var(--accink)}
+.rec svg{width:100%;height:70px;margin:8px 0}
+.rec ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+textarea{width:100%;font:16px/1.5 Inter,sans-serif;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);margin-top:6px}
+.shops{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.shops a{color:var(--accink);font-weight:600;font-size:15px;padding:8px 12px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}.shops a:hover{border-color:var(--accink)}
+pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto;font-size:13px;max-height:260px}
+.note{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Frame finder</h1>
+  <nav id="nav">
+    <a href="#face" data-s="face"><b>1</b>Face shape</a>
+    <a href="#tone" data-s="tone"><b>2</b>Undertone</a>
+    <a href="#quiz" data-s="quiz"><b>3</b>Preferences</a>
+    <a href="#results" data-s="results"><b>4</b>Your frames</a>
+  </nav>
+</header>
+<main>
+<section id="s-face">
+  <div class="wrap">
+    <div class="stage" id="faceStage">
+      <svg id="faceArt" viewBox="0 0 400 300" aria-hidden="true"><ellipse cx="200" cy="160" rx="92" ry="120" fill="#2a2a2a"/><ellipse cx="200" cy="160" rx="92" ry="120" fill="none" stroke="#555" stroke-width="2" stroke-dasharray="6 8"/><g fill="rgba(229,72,45,.12)" stroke="#e5482d" stroke-width="7"><rect x="112" y="118" width="76" height="56" rx="16"/><rect x="212" y="118" width="76" height="56" rx="16"/></g><path d="M188 138q12-10 24 0" fill="none" stroke="#e5482d" stroke-width="6"/><text x="200" y="292" fill="#999" font-size="15" text-anchor="middle" font-family="Inter,sans-serif">Your camera or photo appears here</text></svg>
+      <canvas id="faceCv" class="hidden"></canvas>
+      <div class="bar" id="faceBar"></div>
+      <div class="msg" id="faceMsg"></div>
+    </div>
+    <div class="side">
+      <h2>What shape is your face?</h2>
+      <p class="lede">Look straight at the camera with your hair off your forehead and jaw. The face tracker measures your face's length, cheekbones, forehead and jaw, then compares them.</p>
+      <div class="btns">
+        <button class="pri" id="faceLive">Use live camera</button>
+        <label class="btn">Take or upload a selfie<input type="file" id="faceFile" accept="image/*" capture="user"></label>
+      </div>
+      <p class="small" id="loadNote">Nothing you capture leaves this browser. The face and hand trackers download once (about 21 MB).</p>
+      <div class="panel hidden" id="faceRes">
+        <span class="small">Best match</span>
+        <div class="big" id="faceShape">oval</div>
+        <p id="faceWhy"></p>
+        <div class="rows" id="faceRows"></div>
+        <p class="small" id="faceMm"></p>
+      </div>
+      <fieldset class="q">
+        <legend>Not right? Pick your shape yourself</legend>
+        <div class="chips" id="shapePick"></div>
+      </fieldset>
+      <div class="btns"><a class="btn pri" href="#tone">Next: undertone</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-tone">
+  <div class="wrap">
+    <div class="stage" id="toneStage">
+      <svg id="toneArt" viewBox="0 0 400 300" aria-hidden="true"><path d="M140 300 L170 150 Q175 120 200 118 Q225 120 230 150 L262 300Z" fill="#c99a7b"/><path d="M168 150 Q200 132 232 150 L238 92 Q236 40 200 36 Q164 40 162 92Z" fill="#d8ab8c"/><g fill="none" stroke-width="4" stroke-linecap="round"><path d="M192 300 Q188 230 196 160" stroke="#5f7f87"/><path d="M212 300 Q216 240 206 170" stroke="#7a6f93"/></g><rect x="160" y="168" width="80" height="70" rx="8" fill="none" stroke="#e5482d" stroke-width="3" stroke-dasharray="8 6"/><text x="200" y="292" fill="#eee" font-size="15" text-anchor="middle" font-family="Inter,sans-serif">Inner wrist, palm towards the camera</text></svg>
+      <canvas id="toneCv" class="hidden"></canvas>
+      <div class="bar" id="toneBar"></div>
+      <div class="msg" id="toneMsg"></div>
+    </div>
+    <div class="side">
+      <h2>Warm, cool or neutral?</h2>
+      <p class="lede">Hold up your inner wrist, palm towards the camera, with your sleeve pushed back. The page finds your wrist and compares the colour of your veins with the skin right beside them, so there's no need for white paper.</p>
+      <p class="tip">Face a window if you can. Daylight gives the truest colours, and warm yellow bulbs make everyone look warm.</p>
+      <div class="btns">
+        <button class="pri" id="toneLive">Use live camera</button>
+        <label class="btn">Take or upload a wrist photo<input type="file" id="toneFile" accept="image/*" capture="environment"></label>
+      </div>
+      <div class="panel hidden" id="veinRes">
+        <span class="small">Your veins look</span>
+        <div class="big" id="veinWord">blue</div>
+        <div class="sw" id="veinSw"></div>
+        <p id="veinWhy"></p>
+      </div>
+      <fieldset class="q">
+        <legend>Which jewellery flatters you more?</legend>
+        <div class="chips" data-k="jewel" data-o="gold:Gold|silver:Silver|both:Both or not sure"></div>
+      </fieldset>
+      <fieldset class="q">
+        <legend>What does the sun do to your skin?</legend>
+        <div class="chips" data-k="sun" data-o="burn:Burns easily, rarely tans|both:Burns, then tans|tan:Tans easily, rarely burns|unsure:Not sure"></div>
+      </fieldset>
+      <div class="panel">
+        <span class="small">Combined undertone</span>
+        <div class="big" id="toneWord">neutral</div>
+        <p id="toneWhy" class="small"></p>
+      </div>
+      <fieldset class="q">
+        <legend>Or set it yourself</legend>
+        <div class="chips" data-k="toneOverride" data-o="auto:Use the result above|warm:Warm|cool:Cool|neutral:Neutral"></div>
+      </fieldset>
+      <div class="btns"><a class="btn pri" href="#quiz">Next: preferences</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-quiz">
+  <div class="quizgrid" style="padding-bottom:8px"><div><h2>How do you want to wear them?</h2><p class="lede">Six quick picks. Answers are saved in this browser only.</p></div></div>
+  <div class="quizgrid" id="quiz"></div>
+  <div class="foot"><a class="btn pri" href="#results">See my frames</a></div>
+</section>
+
+<section id="s-results">
+  <div class="wrap">
+    <div>
+      <div class="stage" id="tryStage"><canvas id="tryCv"></canvas><div class="msg" id="tryMsg"></div></div>
+      <div class="btns" style="margin-top:12px"><button class="pri" id="tryLive">Try on with live video</button><button id="tryStop" class="hidden">Stop video</button></div>
+      <p class="note">A drawn sketch of each style that follows your face as you move, not an exact fit. Tap another style below to swap it.</p>
+    </div>
+    <div class="side">
+      <h2 id="resTitle">Your best frames</h2>
+      <div class="prof" id="prof"></div>
+      <div class="panel" id="resWhy"></div>
+    </div>
+  </div>
+  <div class="recs" id="recs"></div>
+  <div class="foot">
+    <div class="panel" id="fb">
+      <h3>Are you happy with these suggestions?</h3>
+      <div class="chips" data-k="fbHappy" data-o="yes:Yes|partly:Partly|no:No"></div>
+      <label for="fbText" class="small" style="display:block;margin-top:14px">What didn't work for you, or any other feedback</label>
+      <textarea id="fbText" rows="4" placeholder="For example: I wanted more colourful options"></textarea>
+      <div class="btns" style="margin-top:10px"><button class="pri" id="fbSave">Save feedback</button><span class="small" id="fbNote" style="align-self:center"></span></div>
+    </div>
+  </div>
+  <div class="foot">
+    <h3>Profile for the catalogue</h3>
+    <p class="small">When a frames catalogue is added, it will be filtered and ranked with this profile. Copy it to keep it.</p>
+    <div class="btns" style="margin:10px 0"><button id="copyBtn">Copy profile</button><button id="resetBtn">Start over</button></div>
+    <pre id="profJson"></pre>
+    <p class="note">The face shape and undertone readings use rules of thumb, not a trained model: treat them as a starting point and correct anything that looks wrong.</p>
+  </div>
+</section>
+</main>
+<video id="vid" playsinline muted></video>
+
+<script type="module">
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- state ---------- */
+const KEY = 'framefinder.v1';
+let S = {shape:null, shapeAuto:null, scores:null, faceMm:null, vein:null, jewel:null, sun:null, toneOverride:'auto', quiz:{}, pick:0};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+let facePhoto = null, faceLm = null; // in-memory only
+
+/* ---------- styling rules ---------- */
+const SHAPES = {
+  oval:   {proto:[1.20,.84,.86,108], why:'Balanced proportions: a little longer than wide, with a jaw slightly narrower than the forehead. Most frame shapes suit you.'},
+  round:  {proto:[1.05,.86,.86,118], why:'Face length and width are close, with soft, curved cheeks and jaw. Angular frames add definition.'},
+  square: {proto:[1.08,.93,.89,124], why:'A strong, wide jaw close to the width of your cheekbones and forehead. Curved frames soften the angles.'},
+  heart:  {proto:[1.15,.78,.90,100], why:'A wider forehead tapering to a narrower jaw and chin. Frames that are lighter on top balance it.'},
+  oblong: {proto:[1.36,.86,.86,106], why:'Noticeably longer than wide, with similar widths top to bottom. Deeper frames shorten the face visually.'}
+};
+const SCALE = [.07,.035,.035,8];
+const STYLES = [
+  {id:'rect', shop:'rectangle', name:'Rectangle', fit:{round:3,oval:2,heart:1,square:-1,oblong:0}, vibe:{office:2,everyday:2,bold:0,funky:0}, lens:'rect', why:'Straight lines add structure and make the face look a touch longer.'},
+  {id:'square', shop:'thick square', name:'Bold square', fit:{round:3,oval:2,oblong:2,heart:0,square:-2}, vibe:{bold:3,everyday:1,funky:1,office:1}, lens:'square', thick:1, why:'Deep, squared lenses add angles and break up length.'},
+  {id:'round', shop:'round', name:'Round', fit:{square:3,oblong:2,heart:2,oval:1,round:-2}, vibe:{funky:2,everyday:1,office:0,bold:1}, lens:'round', why:'Circles soften a strong jaw and add width to a long face.'},
+  {id:'oval', shop:'oval', name:'Soft oval', fit:{square:3,heart:2,oblong:1,oval:1,round:-1}, vibe:{office:2,everyday:2,funky:0,bold:0}, lens:'oval', why:'Gentle curves soften angles without shouting.'},
+  {id:'cateye', shop:'cat eye', name:'Cat-eye', fit:{square:2,round:2,oval:2,oblong:1,heart:-1}, vibe:{funky:3,bold:2,everyday:0,office:0}, lens:'cateye', thick:1, why:'Upswept outer corners lift the face and draw the eye up and out.'},
+  {id:'aviator', shop:'aviator', name:'Aviator', fit:{heart:3,square:2,oval:2,oblong:1,round:1}, vibe:{everyday:2,bold:1,funky:1,office:0}, lens:'aviator', metal:1, why:'Wider at the top and dipping at the bottom, it balances a narrow chin.'},
+  {id:'geo', shop:'hexagon geometric', name:'Geometric', fit:{round:3,oval:2,heart:1,oblong:1,square:0}, vibe:{funky:3,bold:1,everyday:0,office:-1}, lens:'hex', why:'Hexagon-style edges add sharp interest to soft features.'},
+  {id:'browline', shop:'browline', name:'Browline', fit:{round:2,oval:2,oblong:1,square:0,heart:-2}, vibe:{office:2,everyday:1,bold:1,funky:0}, lens:'brow', why:'A strong top bar adds definition at brow level.'},
+  {id:'rimless', shop:'rimless', name:'Rimless or thin metal', fit:{heart:3,square:2,oval:1,round:0,oblong:0}, vibe:{office:2,everyday:1,funky:-2,bold:-2}, lens:'rimless', metal:1, light:1, why:'Almost invisible, so it never adds weight to the upper face.'},
+  {id:'oversize', shop:'oversized', name:'Oversized and deep', fit:{oblong:3,oval:2,square:1,round:0,heart:0}, vibe:{bold:3,funky:2,everyday:0,office:-1}, lens:'big', thick:1, why:'Tall lenses cover more of the face, shortening a long one.'}
+];
+const COLOURS = {
+  warm:{office:[['Tortoiseshell','#7a4a23'],['Warm brown','#6b4226'],['Gold metal','#c8a24a']],everyday:[['Honey tortoise','#b07a3c'],['Olive','#6b6b2e'],['Amber','#c98a2e']],funky:[['Coral','#f06a4f'],['Mustard','#d4a017'],['Clear orange','#f2994a']],bold:[['Dark tortoise','#4a2c17'],['Deep red','#8e1f1f'],['Moss green','#4e5d2a']]},
+  cool:{office:[['Black','#151515'],['Gunmetal','#5b5f66'],['Silver','#b9bec5']],everyday:[['Navy','#1f2c52'],['Grey crystal','#9aa3ad'],['Silver','#b9bec5']],funky:[['Cobalt blue','#1f4fd1'],['Pink','#e66aa3'],['Clear purple','#8a5bd1']],bold:[['Black','#151515'],['Burgundy','#6d1a36'],['Emerald','#0f6b4f']]},
+  neutral:{office:[['Black','#151515'],['Soft tortoise','#8a6045'],['Champagne metal','#cbb994']],everyday:[['Clear crystal','#d9dde0'],['Dusty rose','#c98f8f'],['Soft tortoise','#8a6045']],funky:[['Teal','#1b8a8a'],['Lilac','#b49ad6'],['Red','#c8262a']],bold:[['Black','#151515'],['Deep teal','#0e5a5e'],['Tortoise','#6f4527']]}
+};
+const QUIZ = [
+  {k:'vibe', q:'What vibe are you after?', o:'everyday:Everyday|office:Office and polished|funky:Funky and playful|bold:Bold statement'},
+  {k:'size', q:'How big should they feel?', hint:'Not sure uses the width the face tracker estimated.', o:'snug:Small and neat|standard:Standard|large:Large and roomy|auto:Not sure, use my face'},
+  {k:'material', q:'Frame material', o:'acetate:Thick plastic (acetate)|metal:Thin metal|light:As light as possible|any:No preference'},
+  {k:'colourway', q:'How much colour?', o:'neutral:Classic neutrals|some:A little colour|lots:Bright and colourful'},
+  {k:'rx', q:'How strong is your prescription?', hint:'Strong lenses are thicker at the edges, which suits smaller, fuller frames.', o:'none:None or reading only|mild:Mild|strong:Strong, more than ±4|unsure:Not sure'},
+  {k:'use', q:'Where will you wear them most?', o:'screen:Screens and work|allday:All day, everywhere|outdoor:Outdoors and driving|events:Going out'}
+];
+
+/* ---------- chips ---------- */
+function chips(el, key, opts, get, set) {
+  el.innerHTML = opts.split('|').map(p => { const [v,l] = p.split(':'); return `<label class="chip"><input type="radio" name="${key}" value="${v}"${get()===v?' checked':''}><span>${esc(l)}</span></label>`; }).join('');
+  el.addEventListener('change', e => { set(e.target.value); save(); renderAll(); });
+}
+chips($('#shapePick'), 'shapePick', Object.keys(SHAPES).map(s => `${s}:${s[0].toUpperCase()+s.slice(1)}`).join('|'), () => S.shape, v => S.shape = v);
+document.querySelectorAll('[data-k]').forEach(el => chips(el, el.dataset.k, el.dataset.o, () => S[el.dataset.k], v => S[el.dataset.k] = v));
+$('#quiz').innerHTML = QUIZ.map(q => `<fieldset class="q"><legend>${esc(q.q)}</legend>${q.hint?`<p class="small">${esc(q.hint)}</p>`:''}<div class="chips" id="q-${q.k}"></div></fieldset>`).join('');
+QUIZ.forEach(q => chips($('#q-'+q.k), 'q'+q.k, q.o, () => S.quiz[q.k], v => S.quiz[q.k] = v));
+
+/* ---------- MediaPipe loading (own files, so it runs inside the artifact sandbox) ---------- */
+let MP = null, faceL = null, handL = null, loading = null;
+async function fetchBuf(url, onp) {
+  const r = await fetch(url); if (!r.ok) throw new Error('Could not load ' + url);
+  const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(got, total); }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  if (!url.endsWith('.txt')) return out;
+  const bin = atob(new TextDecoder().decode(out)), res = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) res[i] = bin.charCodeAt(i);
+  return res;
+}
+function loadModels(msgEl) {
+  if (loading) return loading;
+  loading = (async () => {
+    const prog = {face:0, hand:0};
+    const show = () => { msgEl.textContent = `Loading the trackers… ${((prog.face+prog.hand)/1e6).toFixed(1)} of about 11.6 MB of models`; };
+    msgEl.textContent = 'Loading the trackers…';
+    MP = await import('./mp/vision_bundle.mjs');
+    const fs = {wasmLoaderPath: new URL('mp/vision_wasm_internal.js', location.href).href, wasmBinaryPath: new URL('mp/vision_wasm_internal.wasm', location.href).href};
+    const [fb, hb] = await Promise.all([
+      fetchBuf('mp/face.task', g => { prog.face = g; show(); }),
+      fetchBuf('mp/hand.task', g => { prog.hand = g; show(); })
+    ]);
+    msgEl.textContent = 'Starting the trackers…';
+    faceL = await MP.FaceLandmarker.createFromOptions(fs, {baseOptions:{modelAssetBuffer:fb}, runningMode:'IMAGE', numFaces:1});
+    handL = await MP.HandLandmarker.createFromOptions(fs, {baseOptions:{modelAssetBuffer:hb}, runningMode:'IMAGE', numHands:1});
+    msgEl.textContent = '';
+  })();
+  loading.catch(() => { loading = null; });
+  return loading;
+}
+
+/* ---------- camera ---------- */
+const vid = $('#vid');
+let stream = null, liveMode = null, raf = 0;
+function stopCam() { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; liveMode = null; document.querySelectorAll('canvas.mir').forEach(c => c.classList.remove('mir')); }
+async function startCam(mode, facing) {
+  stopCam();
+  stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing, width:{ideal:1280}, height:{ideal:720}}, audio:false});
+  vid.srcObject = stream; await vid.play(); liveMode = mode;
+}
+const camHelp = 'The camera could not start. Allow camera access in your browser (the site must be on https), or use "Take or upload" instead.';
+
+/* ---------- geometry helpers ---------- */
+const P = (lm, i, W, H) => [lm[i].x * W, lm[i].y * H];
+const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+function angAt(c, a, b) { const v1=[a[0]-c[0],a[1]-c[1]], v2=[b[0]-c[0],b[1]-c[1]]; return Math.acos((v1[0]*v2[0]+v1[1]*v2[1])/Math.hypot(...v1)/Math.hypot(...v2))*180/Math.PI; }
+const median = a => { const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
+
+/* ---------- face shape ---------- */
+function faceFeatures(lm, W, H) {
+  const p = i => P(lm, i, W, H), cheek = dist(p(234), p(454));
+  const yaw = (p(1)[0] - p(234)[0]) / (p(454)[0] - p(234)[0]) - .5;
+  const iris = (dist(p(469), p(471)) + dist(p(474), p(476))) / 2;
+  return {f:[dist(p(10),p(152))/cheek, dist(p(172),p(397))/cheek, dist(p(54),p(284))/cheek, angAt(p(152),p(172),p(397))], yaw, mm: cheek / iris * 11.7};
+}
+function classify(f) {
+  const raw = {}; let sum = 0;
+  for (const [k, v] of Object.entries(SHAPES)) { const d2 = v.proto.reduce((a, pv, i) => a + ((f[i]-pv)/SCALE[i])**2, 0); raw[k] = Math.exp(-d2/2); sum += raw[k]; }
+  for (const k in raw) raw[k] = sum ? raw[k]/sum : .2;
+  return raw;
+}
+function setFace(feats) {
+  const f = [0,1,2,3].map(i => median(feats.map(x => x.f[i])));
+  S.scores = classify(f);
+  S.shapeAuto = Object.entries(S.scores).sort((a,b)=>b[1]-a[1])[0][0];
+  S.shape = S.shapeAuto; S.faceMm = Math.round(median(feats.map(x => x.mm)));
+  S.faceRatios = f.map(x => +x.toFixed(3));
+  save(); renderAll();
+}
+function drawFaceOverlay(ctx, lm, W, H) {
+  const pts = [10,152,234,454,172,397,54,284];
+  ctx.strokeStyle = 'rgba(229,72,45,.9)'; ctx.lineWidth = Math.max(2, W/400);
+  [[10,152],[234,454],[172,397],[54,284]].forEach(([a,b]) => { const A=P(lm,a,W,H), B=P(lm,b,W,H); ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.stroke(); });
+  ctx.fillStyle = '#fff'; pts.forEach(i => { const [x,y] = P(lm,i,W,H); ctx.beginPath(); ctx.arc(x,y,Math.max(3,W/250),0,7); ctx.fill(); });
+}
+function showCanvas(stageArt, cv) { $(stageArt).classList.add('hidden'); cv.classList.remove('hidden'); }
+
+async function faceFromImage(img) {
+  stopCam();
+  const cv = $('#faceCv'), ctx = cv.getContext('2d'), msg = $('#faceMsg');
+  const sc = Math.min(1, 1280 / Math.max(img.width, img.height));
+  cv.width = Math.round(img.width*sc); cv.height = Math.round(img.height*sc);
+  ctx.drawImage(img, 0, 0, cv.width, cv.height); showCanvas('#faceArt', cv);
+  try { await loadModels(msg); } catch(e) { msg.textContent = 'The trackers could not load: ' + e.message; return; }
+  const r = faceL.detect(cv);
+  if (!r.faceLandmarks.length) { msg.textContent = 'No face found. Try a brighter, front-on photo.'; return; }
+  const lm = r.faceLandmarks[0], ft = faceFeatures(lm, cv.width, cv.height);
+  facePhoto = document.createElement('canvas'); facePhoto.width = cv.width; facePhoto.height = cv.height; facePhoto.getContext('2d').drawImage(cv, 0, 0);
+  faceLm = lm;
+  drawFaceOverlay(ctx, lm, cv.width, cv.height);
+  msg.textContent = Math.abs(ft.yaw) > .1 ? 'Your head looks turned, so the result may be off. A straight-on photo works best.' : '';
+  setFace([ft]);
+}
+$('#faceFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const img = await createImageBitmap(f, {imageOrientation:'from-image'}).catch(() => createImageBitmap(f)); faceFromImage(img); e.target.value = ''; });
+
+$('#faceLive').addEventListener('click', async () => {
+  const cv = $('#faceCv'), ctx = cv.getContext('2d'), msg = $('#faceMsg'), bar = $('#faceBar');
+  try { await startCam('face', 'user'); } catch(e) { msg.textContent = camHelp; return; }
+  try { await loadModels(msg); } catch(e) { msg.textContent = 'The trackers could not load: ' + e.message; stopCam(); return; }
+  await faceL.setOptions({runningMode:'VIDEO'});
+  showCanvas('#faceArt', cv); cv.classList.add('mir');
+  const feats = []; let last = -1;
+  const loop = () => {
+    if (liveMode !== 'face') return;
+    raf = requestAnimationFrame(loop);
+    if (vid.readyState < 2 || vid.currentTime === last) return; last = vid.currentTime;
+    cv.width = vid.videoWidth; cv.height = vid.videoHeight; ctx.drawImage(vid, 0, 0);
+    const r = faceL.detectForVideo(vid, performance.now());
+    if (!r.faceLandmarks.length) { msg.textContent = 'Looking for your face…'; return; }
+    const lm = r.faceLandmarks[0], ft = faceFeatures(lm, cv.width, cv.height);
+    drawFaceOverlay(ctx, lm, cv.width, cv.height);
+    if (Math.abs(ft.yaw) > .08) { msg.textContent = 'Turn to face the camera straight on.'; return; }
+    feats.push(ft); bar.style.width = Math.min(100, feats.length/40*100) + '%';
+    msg.textContent = 'Hold still… measuring';
+    if (feats.length >= 40) {
+      facePhoto = document.createElement('canvas'); facePhoto.width = vid.videoWidth; facePhoto.height = vid.videoHeight; facePhoto.getContext('2d').drawImage(vid, 0, 0);
+      faceLm = lm; stopCam(); faceL.setOptions({runningMode:'IMAGE'});
+      ctx.drawImage(facePhoto, 0, 0); drawFaceOverlay(ctx, lm, cv.width, cv.height);
+      msg.textContent = 'Done. Captured a still for the try-on.'; bar.style.width = '0';
+      setFace(feats);
+    }
+  };
+  loop();
+});
+
+/* ---------- undertone from veins ---------- */
+function toLab(r, g, b) {
+  const f = c => { c /= 255; return c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4; };
+  const R=f(r), G=f(g), B=f(b);
+  let X=(R*.4124+G*.3576+B*.1805)/.95047, Y=R*.2126+G*.7152+B*.0722, Z=(R*.0193+G*.1192+B*.9505)/1.08883;
+  const h = t => t > .008856 ? Math.cbrt(t) : 7.787*t + 16/116;
+  X=h(X); Y=h(Y); Z=h(Z); return [116*Y-16, 500*(X-Y), 200*(Y-Z)];
+}
+function wristROI(lm, W, H) {
+  const p0 = P(lm,0,W,H), p9 = P(lm,9,W,H), p5 = P(lm,5,W,H), p17 = P(lm,17,W,H);
+  const len = dist(p0,p9), u = [(p0[0]-p9[0])/len, (p0[1]-p9[1])/len], v = [-u[1], u[0]], w = dist(p5,p17);
+  const c = [p0[0]+u[0]*len*.38, p0[1]+u[1]*len*.38];
+  return {c, u, v, hl: len*.28, hw: w*.28};
+}
+function sampleVeins(ctx, roi, W, H) {
+  const {c,u,v,hl,hw} = roi, px = [];
+  let data; try { data = ctx.getImageData(0,0,W,H).data; } catch(e) { return null; }
+  const N = 46;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const a = (i/(N-1)*2-1)*hl, b = (j/(N-1)*2-1)*hw;
+    const x = Math.round(c[0]+u[0]*a+v[0]*b), y = Math.round(c[1]+u[1]*a+v[1]*b);
+    if (x<0||y<0||x>=W||y>=H) continue;
+    const k = (y*W+x)*4; px.push([...toLab(data[k],data[k+1],data[k+2]), data[k],data[k+1],data[k+2]]);
+  }
+  if (px.length < 200) return null;
+  px.sort((A,B) => A[0]-B[0]);
+  const n = px.length, avg = arr => arr[0].map((_,i) => arr.reduce((s,q)=>s+q[i],0)/arr.length);
+  const vein = avg(px.slice(Math.floor(n*.02), Math.floor(n*.14))), skin = avg(px.slice(Math.floor(n*.45), Math.floor(n*.9)));
+  return {vein, skin};
+}
+function judgeVeins(samples) {
+  const m = i => (k) => median(samples.map(s => s[k][i]));
+  const vein = [0,1,2,3,4,5].map(i => m(i)('vein')), skin = [0,1,2,3,4,5].map(i => m(i)('skin'));
+  const dL = skin[0]-vein[0], da = vein[1]-skin[1], db = vein[2]-skin[2], mag = Math.hypot(da, db);
+  let ang = Math.atan2(db, da)*180/Math.PI; if (ang < 0) ang += 360;
+  let word, call, conf;
+  if (skin[0] < 32) { word='unclear'; call='unsure'; conf=0; }
+  else if (dL < 2.5 || mag < 1) { word='hard to see'; call='unsure'; conf=0; }
+  else if (ang >= 120 && ang < 222) { word='greenish'; call='warm'; }
+  else if (ang >= 222 && ang < 246) { word='blue-green'; call='neutral'; }
+  else if (ang >= 246 || ang < 30) { word = ang > 290 || ang < 30 ? 'purple-blue' : 'blue'; call='cool'; }
+  else { word='unclear'; call='unsure'; conf=0; }
+  if (conf === undefined) conf = Math.min(1, mag/4) * (call === 'neutral' ? .5 : 1);
+  return {word, call, conf:+conf.toFixed(2), ang:Math.round(ang), dL:+dL.toFixed(1), mag:+mag.toFixed(2), veinRGB:vein.slice(3).map(Math.round), skinRGB:skin.slice(3).map(Math.round), dark: skin[0] < 45};
+}
+function drawROI(ctx, roi, lm, W, H) {
+  const {c,u,v,hl,hw} = roi, corners = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b]) => [c[0]+u[0]*a*hl+v[0]*b*hw, c[1]+u[1]*a*hl+v[1]*b*hw]);
+  ctx.strokeStyle = '#e5482d'; ctx.lineWidth = Math.max(2, W/300); ctx.setLineDash([10,8]);
+  ctx.beginPath(); corners.forEach((q,i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#fff'; [0,5,9,17].forEach(i => { const [x,y] = P(lm,i,W,H); ctx.beginPath(); ctx.arc(x,y,Math.max(3,W/250),0,7); ctx.fill(); });
+}
+async function toneFromImage(img) {
+  stopCam();
+  const cv = $('#toneCv'), ctx = cv.getContext('2d', {willReadFrequently:true}), msg = $('#toneMsg');
+  const sc = Math.min(1, 1280 / Math.max(img.width, img.height));
+  cv.width = Math.round(img.width*sc); cv.height = Math.round(img.height*sc);
+  ctx.drawImage(img, 0, 0, cv.width, cv.height); showCanvas('#toneArt', cv);
+  try { await loadModels(msg); } catch(e) { msg.textContent = 'The trackers could not load: ' + e.message; return; }
+  const r = handL.detect(cv);
+  if (!r.landmarks.length) { msg.textContent = 'No hand found. Show your whole palm with the wrist below it.'; return; }
+  const lm = r.landmarks[0], roi = wristROI(lm, cv.width, cv.height), s = sampleVeins(ctx, roi, cv.width, cv.height);
+  drawROI(ctx, roi, lm, cv.width, cv.height);
+  if (!s) { msg.textContent = 'Your wrist is out of the frame. Leave some forearm showing below your palm.'; return; }
+  S.vein = judgeVeins([s]); msg.textContent = S.vein.dark ? 'It is quite dark. Face a window for a better reading.' : '';
+  save(); renderAll();
+}
+$('#toneFile').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const img = await createImageBitmap(f, {imageOrientation:'from-image'}).catch(() => createImageBitmap(f)); toneFromImage(img); e.target.value = ''; });
+$('#toneLive').addEventListener('click', async () => {
+  const cv = $('#toneCv'), ctx = cv.getContext('2d', {willReadFrequently:true}), msg = $('#toneMsg'), bar = $('#toneBar');
+  try { await startCam('tone', 'user'); } catch(e) { msg.textContent = camHelp; return; }
+  try { await loadModels(msg); } catch(e) { msg.textContent = 'The trackers could not load: ' + e.message; stopCam(); return; }
+  await handL.setOptions({runningMode:'VIDEO'});
+  showCanvas('#toneArt', cv); cv.classList.add('mir');
+  const samples = []; let last = -1;
+  const loop = () => {
+    if (liveMode !== 'tone') return;
+    raf = requestAnimationFrame(loop);
+    if (vid.readyState < 2 || vid.currentTime === last) return; last = vid.currentTime;
+    cv.width = vid.videoWidth; cv.height = vid.videoHeight; ctx.drawImage(vid, 0, 0);
+    const r = handL.detectForVideo(vid, performance.now());
+    if (!r.landmarks.length) { msg.textContent = 'Hold up your inner wrist, palm to the camera, with some forearm showing.'; return; }
+    const lm = r.landmarks[0], roi = wristROI(lm, cv.width, cv.height), s = sampleVeins(ctx, roi, cv.width, cv.height);
+    drawROI(ctx, roi, lm, cv.width, cv.height);
+    if (!s) { msg.textContent = 'Move back a little so your wrist is in the frame.'; return; }
+    samples.push(s); bar.style.width = Math.min(100, samples.length/30*100) + '%'; msg.textContent = 'Hold still… reading vein colour';
+    if (samples.length >= 30) {
+      stopCam(); handL.setOptions({runningMode:'IMAGE'}); bar.style.width = '0';
+      S.vein = judgeVeins(samples); msg.textContent = S.vein.dark ? 'It is quite dark. Face a window and try again for a better reading.' : 'Done.';
+      save(); renderAll();
+    }
+  };
+  loop();
+});
+
+function undertone() {
+  let score = 0; const parts = [];
+  if (S.vein && S.vein.call !== 'unsure') { const w = S.vein.call === 'warm' ? 2 : S.vein.call === 'cool' ? -2 : 0; score += w * S.vein.conf; parts.push(`veins look ${S.vein.word}`); }
+  else if (S.vein) parts.push('vein colour was unclear');
+  if (S.jewel === 'gold') { score += 1; parts.push('gold suits you'); } else if (S.jewel === 'silver') { score -= 1; parts.push('silver suits you'); } else if (S.jewel) parts.push('gold and silver both work');
+  if (S.sun === 'tan') { score += 1; parts.push('you tan easily'); } else if (S.sun === 'burn') { score -= 1; parts.push('you burn easily'); } else if (S.sun === 'both') parts.push('you burn then tan');
+  const auto = score >= 1.5 ? 'warm' : score <= -1.5 ? 'cool' : 'neutral';
+  const final = S.toneOverride && S.toneOverride !== 'auto' ? S.toneOverride : auto;
+  return {auto, final, score:+score.toFixed(2), parts};
+}
+
+/* ---------- shops: links only, no data is collected from them ---------- */
+const SHOPS = [['Lenskart','lenskart.com'],['Titan Eye+','titaneyeplus.com'],['Fastrack','fastrack.in'],['John Jacobs','johnjacobseyewear.com'],['Ray-Ban','ray-ban.com']];
+const shopUrl = (domain, r) => 'https://www.google.com/search?q=' + encodeURIComponent(`site:${domain} ${r.shop} ${r.colours[0][0]} eyeglasses`);
+
+/* ---------- recommendations ---------- */
+function sizeOf() {
+  const q = S.quiz.size;
+  if (q && q !== 'auto') return {snug:'small', standard:'medium', large:'large'}[q];
+  if (!S.faceMm) return 'medium';
+  return S.faceMm < 118 ? 'small' : S.faceMm > 130 ? 'large' : 'medium';
+}
+const SIZE_MM = {small:'lens about 47 to 50 mm, total width under 130 mm', medium:'lens about 51 to 53 mm, total width 130 to 138 mm', large:'lens about 54 mm or more, total width over 138 mm'};
+function recommend() {
+  const shape = S.shape || 'oval', vibe = S.quiz.vibe || 'everyday', mat = S.quiz.material || 'any', rx = S.quiz.rx, size = sizeOf(), cw = S.quiz.colourway || 'some';
+  const tone = undertone().final;
+  const ranked = STYLES.map(st => {
+    let s = st.fit[shape]*2 + st.vibe[vibe];
+    const notes = [];
+    if (mat === 'metal' && st.metal) s += 1.5; if (mat === 'acetate' && st.thick) s += 1.5; if (mat === 'light' && st.light) s += 2; if (mat === 'light' && st.thick) s -= 1;
+    if (rx === 'strong') { if (st.id === 'rimless') { s -= 3; notes.push('Strong lenses show their thick edges in rimless frames.'); } if (st.id === 'oversize') { s -= 2; } if (st.thick) notes.push('A thick rim hides lens edge thickness well.'); }
+    if (size === 'small' && st.id === 'oversize') s -= 1.5;
+    if (S.quiz.use === 'screen' && (st.id === 'rect' || st.id === 'browline')) s += .5;
+    if (S.quiz.use === 'outdoor' && st.id === 'aviator') s += 1;
+    if (S.quiz.use === 'events' && (st.id === 'cateye' || st.id === 'geo')) s += .5;
+    return {...st, score:s, notes};
+  }).sort((a,b) => b.score - a.score).slice(0,3);
+  let pal = COLOURS[tone][vibe];
+  if (cw === 'lots') pal = [...COLOURS[tone].funky.slice(0,2), pal[0]];
+  if (cw === 'neutral' && (vibe === 'funky' || vibe === 'bold')) pal = [...COLOURS[tone].office.slice(0,2), pal[0]];
+  const recs = ranked.map((r, i) => ({...r, colours:[pal[i % 3], pal[(i+1) % 3]]}));
+  return {shape, tone, vibe, size, recs};
+}
+
+/* ---------- frame drawing (shared by cards and try-on) ---------- */
+function lensPath(ctx, kind, w, h, side) {
+  // side: -1 = left lens on image, 1 = right lens; outer edge is at side*w/2
+  const x0 = -w/2, y0 = -h/2;
+  ctx.beginPath();
+  if (kind === 'round') ctx.ellipse(0,0,w/2,w/2*.95,0,0,7);
+  else if (kind === 'oval') ctx.ellipse(0,0,w/2,h/2,0,0,7);
+  else if (kind === 'rect' || kind === 'square' || kind === 'big' || kind === 'brow' || kind === 'rimless') ctx.roundRect(x0,y0,w,h,Math.min(w,h)*(kind==='rect'?.18:kind==='rimless'?.3:.22));
+  else if (kind === 'hex') { for (let i = 0; i < 6; i++) { const a = Math.PI/6 + i*Math.PI/3; const px = Math.cos(a)*w/2, py = Math.sin(a)*h/1.75; i ? ctx.lineTo(px,py) : ctx.moveTo(px,py); } ctx.closePath(); }
+  else if (kind === 'aviator') { const o = side*w/2, n = -side*w/2; ctx.moveTo(n, y0); ctx.lineTo(o, y0); ctx.bezierCurveTo(o+side*w*.04, y0+h*.6, o-side*w*.1, h*.62, side*w*.1, h*.62); ctx.bezierCurveTo(-side*w*.3, h*.62, n, h*.25, n, y0); ctx.closePath(); }
+  else if (kind === 'cateye') { const o = side*w/2, n = -side*w/2; ctx.moveTo(n, y0+h*.2); ctx.quadraticCurveTo(0, y0-h*.05, o+side*w*.08, y0-h*.18); ctx.quadraticCurveTo(o, h*.2, side*w*.15, h/2); ctx.quadraticCurveTo(n, h*.55, n, y0+h*.2); ctx.closePath(); }
+}
+const LENS_H = {rect:.62, square:.85, round:.95, oval:.72, cateye:.7, aviator:.85, hex:.85, brow:.7, rimless:.66, big:.95};
+function drawFrame(ctx, st, colour, cx, cy, lensW, gap, angle, scale) {
+  const h = lensW * LENS_H[st.lens], thick = (st.thick ? .085 : st.metal || st.light ? .03 : .055) * lensW * (scale||1);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  [-1, 1].forEach(side => {
+    ctx.save(); ctx.translate(side*(gap/2 + lensW/2), 0);
+    lensPath(ctx, st.lens, lensW, h, side);
+    ctx.fillStyle = 'rgba(200,220,235,.14)'; ctx.fill();
+    ctx.strokeStyle = st.lens === 'rimless' ? colour + 'aa' : colour; ctx.lineWidth = st.lens === 'rimless' ? Math.max(1, thick*.5) : thick; ctx.stroke();
+    if (st.lens === 'brow') { ctx.beginPath(); ctx.moveTo(-lensW/2, -h/2 + thick*.6); ctx.lineTo(lensW/2, -h/2 + thick*.6); ctx.lineWidth = thick*2.4; ctx.stroke(); }
+    ctx.restore();
+  });
+  ctx.strokeStyle = colour; ctx.lineWidth = Math.max(1.5, thick*.7);
+  ctx.beginPath(); ctx.moveTo(-gap/2 - thick*.3, -h*.18); ctx.quadraticCurveTo(0, -h*.34, gap/2 + thick*.3, -h*.18); ctx.stroke();
+  const ex = gap/2 + lensW; ctx.lineWidth = Math.max(1.5, thick*.8);
+  [-1,1].forEach(s => { ctx.beginPath(); ctx.moveTo(s*ex, -h*.32); ctx.lineTo(s*(ex + lensW*.16), -h*.36); ctx.stroke(); });
+  ctx.restore();
+}
+function cardSvg(st, colour) {
+  const c = document.createElement('canvas'); c.width = 600; c.height = 190;
+  drawFrame(c.getContext('2d'), st, colour, 300, 92, 140, 40, 0, 1.2);
+  return c.toDataURL();
+}
+
+/* ---------- try-on ---------- */
+function drawTry(rec) {
+  const cv = $('#tryCv'), ctx = cv.getContext('2d'), msg = $('#tryMsg');
+  if (liveTry) return;
+  if (!facePhoto || !faceLm) {
+    cv.width = 800; cv.height = 600; ctx.fillStyle = '#191919'; ctx.fillRect(0,0,800,600);
+    ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.ellipse(400,320,190,250,0,0,7); ctx.fill();
+    if (rec) drawFrame(ctx, rec, rec.colours[0][1], 400, 270, 150, 46, 0);
+    msg.textContent = 'Do the face step in this visit to see the frames on your own photo. Photos are never saved.';
+    return;
+  }
+  if (liveTry) return;
+  cv.width = facePhoto.width; cv.height = facePhoto.height; ctx.drawImage(facePhoto, 0, 0); msg.textContent = '';
+  if (!rec) return;
+  placeFrame(ctx, faceLm, cv.width, cv.height, rec);
+}
+function placeFrame(ctx, lmk, W, H, rec) {
+  const p = i => P(lmk, i, W, H);
+  const L = p(468), R = p(473), ang = Math.atan2(R[1]-L[1], R[0]-L[0]), ipd = dist(L, R), face = dist(p(234), p(454));
+  const lensW = Math.max(ipd * .8, Math.min(ipd * 1.02, face * .44)) * (sizeOf() === 'large' ? 1.06 : sizeOf() === 'small' ? .94 : 1) * (rec.lens === 'big' ? 1.08 : 1);
+  const gap = ipd - lensW;
+  drawFrame(ctx, rec, rec.colours[0][1], (L[0]+R[0])/2, (L[1]+R[1])/2 + lensW*.04, lensW, Math.max(gap, lensW*.12), ang);
+}
+
+/* ---------- render ---------- */
+function renderAll() {
+  // face
+  if (S.scores) {
+    $('#faceRes').classList.remove('hidden');
+    const top = S.shapeAuto;
+    $('#faceShape').textContent = top;
+    $('#faceWhy').textContent = SHAPES[top].why + (S.shape !== top ? ` You've set ${S.shape} instead, which is what the results use.` : '');
+    $('#faceRows').innerHTML = Object.entries(S.scores).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<div class="row${k===top?' top':''}"><span>${k}</span><div class="track"><i style="width:${Math.round(v*100)}%"></i></div><span>${Math.round(v*100)}%</span></div>`).join('');
+    $('#faceMm').textContent = S.faceMm ? `Estimated face width about ${S.faceMm} mm, scaled from your iris size. That points to ${sizeOf()} frames, but it is a rough guide.` : '';
+  }
+  document.querySelectorAll('input[name=shapePick]').forEach(i => i.checked = i.value === S.shape);
+  // tone
+  if (S.vein) {
+    $('#veinRes').classList.remove('hidden');
+    $('#veinWord').textContent = S.vein.word;
+    const rgb = a => `rgb(${a.join(',')})`;
+    $('#veinSw').innerHTML = `<div><i style="background:${rgb(S.vein.skinRGB)}"></i>Skin</div><div><i style="background:${rgb(S.vein.veinRGB)}"></i>Vein</div>`;
+    $('#veinWhy').textContent = S.vein.call === 'unsure' ? 'The veins were too faint to call, so the questions below decide. Try again facing a window.' : S.vein.call === 'warm' ? 'Greenish veins usually mean a warm undertone.' : S.vein.call === 'cool' ? 'Blue or purple veins usually mean a cool undertone.' : 'Blue-green veins sit in between, which usually means neutral.';
+  }
+  const ut = undertone();
+  $('#toneWord').textContent = ut.final;
+  $('#toneWhy').textContent = (ut.parts.length ? 'Based on: ' + ut.parts.join(', ') + '. ' : 'Nothing measured or answered yet, so this stays neutral. ') + (S.toneOverride && S.toneOverride !== 'auto' ? `You've set ${ut.final}.` : 'When the signs disagree it stays neutral, which suits the widest range of colours.');
+  // nav done marks
+  const done = {face: !!S.shape, tone: !!(S.vein || S.jewel || S.sun), quiz: Object.keys(S.quiz).length >= 3, results:false};
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('done', done[a.dataset.s] && !a.classList.contains('on')));
+  renderResults();
+}
+function renderResults() {
+  const R = recommend(), q = S.quiz;
+  const prof = [['Face shape', R.shape, 'face'], ['Undertone', R.tone, 'tone'], ['Frame size', R.size, 'quiz'], ['Vibe', R.vibe, 'quiz']];
+  $('#prof').innerHTML = prof.map(([l,v,h]) => `<div><span class="small">${l}</span><b>${esc(v)}</b><a href="#${h}">Change</a></div>`).join('');
+  if (!S.shape) $('#prof').insertAdjacentHTML('beforeend', '<p class="small" style="grid-column:1/-1">No face shape yet, so these assume oval.</p>');
+  $('#resTitle').textContent = `${R.recs[0].name} frames lead for you`;
+  $('#resWhy').innerHTML = `<h3>Why these</h3><p>For ${R.shape==='oval'||R.shape==='oblong'?'an':'a'} ${esc(R.shape)} face: ${esc(SHAPES[R.shape].why)}</p><p>A ${esc(R.tone)} undertone suits ${R.tone==='warm'?'golden, earthy shades such as tortoiseshell, honey and olive':R.tone==='cool'?'crisp shades such as black, silver, navy and berry':'most shades; soft tortoise, crystal and dusty tones are especially easy'}.</p><p class="small">Size: ${esc(SIZE_MM[R.size])}.</p>`;
+  S.pick = Math.min(S.pick || 0, R.recs.length - 1);
+  $('#recs').innerHTML = R.recs.map((r, i) => `<div class="rec${i===S.pick?' on':''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===S.pick}"><h3>${esc(r.name)} <small>${i===0?'Top pick':'#'+(i+1)}</small></h3><img alt="" src="${cardSvg(r, r.colours[0][1])}" style="width:100%;height:auto;margin:6px 0"><div class="sw">${r.colours.map(c => `<div><i style="background:${c[1]}"></i>${esc(c[0])}</div>`).join('')}</div><ul><li>${esc(r.why)}</li>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul><p class="small" style="margin:12px 0 0">Find ${esc(r.shop)} frames at</p><div class="shops">${SHOPS.map(([n,d]) => `<a href="${shopUrl(d, r)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('');
+  drawTry(R.recs[S.pick]);
+  const ut = undertone();
+  const profile = {faceShape:R.shape, faceShapeDetected:S.shapeAuto, faceShapeScores:S.scores && Object.fromEntries(Object.entries(S.scores).map(([k,v]) => [k, +v.toFixed(2)])), faceWidthMm:S.faceMm, undertone:R.tone, undertoneDetected:ut.auto, veinReading:S.vein ? {colour:S.vein.word, call:S.vein.call, confidence:S.vein.conf} : null, frameSize:R.size, vibe:R.vibe, material:q.material||'any', colourway:q.colourway||'some', prescription:q.rx||'unsure', use:q.use||null,
+    recommendedStyles:R.recs.map(r => r.id), recommendedColours:[...new Set(R.recs.flatMap(r => r.colours.map(c => c[0])))],
+    feedback:S.fbHappy || S.fbText ? {happy:S.fbHappy || null, comments:S.fbText || ''} : null,
+    catalogueFilter:{shapes:R.recs.map(r => r.id), size:R.size, colourFamily:R.tone, excludeRimless:q.rx === 'strong'}};
+  $('#profJson').textContent = JSON.stringify(profile, null, 2);
+}
+$('#recs').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rec')) { e.preventDefault(); e.target.click(); } });
+$('#recs').addEventListener('click', e => { if (e.target.closest('a')) return; const b = e.target.closest('.rec'); if (!b) return; S.pick = +b.dataset.i; save(); renderResults(); });
+$('#copyBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#profJson').textContent); $('#copyBtn').textContent = 'Copied'; } catch(e) { $('#copyBtn').textContent = 'Copy blocked: select the text below'; } setTimeout(() => $('#copyBtn').textContent = 'Copy profile', 2500); });
+$('#resetBtn').addEventListener('click', () => { S = {shape:null, shapeAuto:null, scores:null, faceMm:null, vein:null, jewel:null, sun:null, toneOverride:'auto', quiz:{}, pick:0}; $('#fbText').value = ''; facePhoto = faceLm = null; save(); location.hash = '#face'; location.reload(); });
+
+/* ---------- live try-on ---------- */
+let liveTry = false;
+$('#tryLive').addEventListener('click', async () => {
+  const cv = $('#tryCv'), ctx = cv.getContext('2d'), msg = $('#tryMsg');
+  try { await startCam('results', 'user'); } catch(e) { msg.textContent = camHelp; return; }
+  try { await loadModels(msg); } catch(e) { msg.textContent = 'The trackers could not load: ' + e.message; stopCam(); return; }
+  await faceL.setOptions({runningMode:'VIDEO'});
+  liveTry = true; cv.classList.add('mir'); $('#tryLive').classList.add('hidden'); $('#tryStop').classList.remove('hidden');
+  let last = -1;
+  const loop = () => {
+    if (liveMode !== 'results') return endTry();
+    raf = requestAnimationFrame(loop);
+    if (vid.readyState < 2 || vid.currentTime === last) return; last = vid.currentTime;
+    cv.width = vid.videoWidth; cv.height = vid.videoHeight; ctx.drawImage(vid, 0, 0);
+    const r = faceL.detectForVideo(vid, performance.now());
+    msg.textContent = r.faceLandmarks.length ? '' : 'Looking for your face…';
+    if (r.faceLandmarks.length) { const R = recommend(); placeFrame(ctx, r.faceLandmarks[0], cv.width, cv.height, R.recs[S.pick]); }
+  };
+  loop();
+});
+function endTry() { if (!liveTry) return; liveTry = false; faceL && faceL.setOptions({runningMode:'IMAGE'}); $('#tryLive').classList.remove('hidden'); $('#tryStop').classList.add('hidden'); $('#tryCv').classList.remove('mir'); drawTry(recommend().recs[S.pick]); }
+$('#tryStop').addEventListener('click', () => { stopCam(); endTry(); });
+
+/* ---------- feedback ---------- */
+$('#fbText').value = S.fbText || '';
+$('#fbSave').addEventListener('click', () => { S.fbText = $('#fbText').value; S.fbAt = new Date().toLocaleString(); save(); $('#fbNote').textContent = 'Saved in this browser. Thank you!'; renderResults(); });
+
+/* ---------- routing ---------- */
+const VIEWS = ['face','tone','quiz','results'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'face';
+  if (liveMode && liveMode !== v) stopCam();
+  VIEWS.forEach(x => $('#s-'+x).classList.toggle('on', x === v));
+  document.querySelectorAll('#nav a').forEach(a => { a.classList.toggle('on', a.dataset.s === v); a.toggleAttribute('aria-current', a.dataset.s === v); });
+  renderAll(); window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>
