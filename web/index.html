@@ -85,6 +85,10 @@ textarea{width:100%;font:16px/1.5 Inter,sans-serif;border:1.5px solid var(--line
 .rec .hero.photo,.prod img.photo{background:#fff;object-fit:contain}
 .prod img.photo{height:80px}
 .price{color:var(--ink)!important;font-weight:600}
+.ph{background:var(--soft)!important}
+.prod img.ph{height:80px}
+.rec .hero.ph{height:150px}
+.nophoto{visibility:hidden}
 .rec h4{font:600 15px Inter,sans-serif;margin:16px 0 8px}
 .prods{display:grid;gap:10px}
 .prod{display:grid;grid-template-columns:116px minmax(0,1fr);gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px}
@@ -198,7 +202,7 @@ pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto;font-
     <div>
       <div class="stage" id="tryStage"><canvas id="tryCv"></canvas><div class="msg" id="tryMsg"></div></div>
       <div class="btns" style="margin-top:12px"><button class="pri" id="tryLive">Try on with live video</button><button id="tryStop" class="hidden">Stop video</button></div>
-      <p class="note">Tap Try on under a frame to place the shop's photo of it on your face. It shows the look, not an exact fit; angled product photos sit less neatly. Tap another style below to swap it.</p>
+      <p class="note">Tap Try on under a frame to put the shop's photo of it on your face. Tap another style below to swap.</p>
     </div>
     <div class="side">
       <h2 id="resTitle">Your best frames</h2>
@@ -545,7 +549,7 @@ function prodList(rec, R) {
   for (const f of all) { if (picks.length >= 4) break; if ((shops[f.shop] || 0) >= 2) continue; shops[f.shop] = (shops[f.shop] || 0) + 1; picks.push(f); }
   const coll = FRAMES.filter(f => f.collection && f.styles.includes(rec.id));
   if (!picks.length && !coll.length) return '<p class="small">No frames in this style on the list yet. Use the shop searches below.</p>';
-  return `<div class="prods">${picks.map(f => { const hex = (f.colours[0] || {}).hex || '#555'; return `<div class="prod"><img alt="${esc(f.name)}" data-url="${esc(f.url)}" src="${cardSvg(rec, {hex, name: f.name})}"><div><b>${esc(f.name)}</b><span>${esc(f.shop)}${f.colours.length ? ' · ' + esc(f.colours.map(c => c.name).join(', ')) : ''}</span><span class="price"></span><div class="pa"><a href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.shop)}</a><button type="button" class="tbtn" data-hex="${esc(hex)}" data-name="${esc(f.name)}" data-url="${esc(f.url)}">Try on</button></div></div></div>`; }).join('')}${coll.map(f => `<a class="coll" href="${esc(f.url)}" target="_blank" rel="noopener">Browse ${esc(f.shop)}'s ${esc(rec.shop)} range</a>`).join('')}</div>`;
+  return `<div class="prods">${picks.map(f => { const hex = (f.colours[0] || {}).hex || '#555'; return `<div class="prod"><img class="ph" alt="${esc(f.name)}" data-url="${esc(f.url)}" src="${BLANK}"><div><b>${esc(f.name)}</b><span>${esc(f.shop)}${f.colours.length ? ' · ' + esc(f.colours.map(c => c.name).join(', ')) : ''}</span><span class="price"></span><div class="pa"><a href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.shop)}</a><button type="button" class="tbtn" data-hex="${esc(hex)}" data-name="${esc(f.name)}" data-url="${esc(f.url)}">Try on</button></div></div></div>`; }).join('')}${coll.map(f => `<a class="coll" href="${esc(f.url)}" target="_blank" rel="noopener">Browse ${esc(f.shop)}'s ${esc(rec.shop)} range</a>`).join('')}</div>`;
 }
 /* ---------- shop photos: looked up by the site's own /api functions, then shown from the shop ---------- */
 const PREV = (() => { try { return JSON.parse(localStorage.getItem('framefinder.photos') || '{}'); } catch(e) { return {}; } })();
@@ -559,12 +563,13 @@ function getPreview(url) {
     return PREV[url];
   }).catch(() => null);
 }
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const photoSrc = img => 'api/img?url=' + encodeURIComponent(img);
 function hydratePhotos(root) {
   root.querySelectorAll('img[data-url]').forEach(el => getPreview(el.dataset.url).then(pv => {
-    if (!pv || !pv.image) return;
-    const draw = el.src;
-    el.addEventListener('error', () => { el.src = draw; el.classList.remove('photo'); }, {once:true});
+    if (!pv || !pv.image) { el.classList.add('nophoto'); return; }
+    el.addEventListener('error', () => el.classList.add('nophoto'), {once:true});
+    el.addEventListener('load', () => el.classList.remove('ph'), {once:true});
     el.src = photoSrc(pv.image); el.classList.add('photo');
     const pr = el.closest('.prod')?.querySelector('.price');
     if (pr && pv.price) pr.textContent = (pv.currency === 'INR' ? '₹' : (pv.currency || '') + ' ') + Number(pv.price).toLocaleString('en-IN');
@@ -604,19 +609,42 @@ function analyse(im) {
   // lens holes: inside background pixels, split at the centre of the front
   const mid = (fx0 + fx1) / 2, L = {n:0,x:0,y:0,x0:W,x1:0,y0:H,y1:0}, R = {...L};
   for (let y = fy0; y <= fy1; y++) for (let x = fx0; x <= fx1; x++) { const i = y*W+x; if (isBg(i) && !out[i]) { const s = x < mid ? L : R; s.n++; s.x += x; s.y += y; s.x0 = Math.min(s.x0,x); s.x1 = Math.max(s.x1,x); s.y0 = Math.min(s.y0,y); s.y1 = Math.max(s.y1,y); } }
-  const fw = fx1 - fx0, fh = fy1 - fy0;
-  let lc, rc, lensH, sym;
+  let fw = fx1 - fx0, fh = fy1 - fy0;
+  let lc, rc, lensH, sym, cx0 = fx0, cx1 = fx1, cy0 = fy0, cy1 = fy1, rimT = 6, rim = [60,60,60];
   if (L.n > fw*fh*.03 && R.n > fw*fh*.03) {
     lc = [L.x/L.n, L.y/L.n]; rc = [R.x/R.n, R.y/R.n]; lensH = ((L.y1-L.y0) + (R.y1-R.y0)) / 2;
     sym = Math.min(L.n, R.n) / Math.max(L.n, R.n) * (1 - Math.min(1, Math.abs((lc[0]+rc[0])/2 - mid) / fw * 4)) * (1 - Math.min(1, Math.abs(lc[1]-rc[1]) / fh * 3));
+    // everything between a lens's left and right edge on each row is lens: clears printed logos,
+    // arms seen through the glass and reflections, then adds a faint glass sheen
+    [L, R].forEach(sd => {
+      for (let y = sd.y0; y <= sd.y1; y++) {
+        let a0 = -1, a1 = -1;
+        for (let x = sd.x0; x <= sd.x1; x++) { const i = y*W+x; if (isBg(i) && !out[i]) { if (a0 < 0) a0 = x; a1 = x; } }
+        for (let x = a0; a0 >= 0 && x <= a1; x++) {
+          const k = (y*W+x)*4, u = (x - sd.x0) / (sd.x1 - sd.x0 + 1), v = (y - sd.y0) / (sd.y1 - sd.y0 + 1);
+          const band = Math.max(0, 1 - Math.abs((u + v) - .75) * 7);  // one soft diagonal reflection
+          px[k] = px[k+1] = px[k+2] = 255; px[k+3] = 10 + band * 38;
+        }
+      }
+    });
+    // rim thickness and colour: walk outwards from the left lens's middle row
+    const ry = Math.round(lc[1]); let x = L.x0 - 1; const cols = [];
+    while (x > 0 && !isBg(ry*W+x)) { const k = (ry*W+x)*4; cols.push([px[k],px[k+1],px[k+2]]); x--; }
+    rimT = Math.max(3, L.x0 - 1 - x);
+    if (cols.length) rim = [0,1,2].map(j => Math.round(cols.reduce((a2, c2) => a2 + c2[j], 0) / cols.length));
+    // keep only the front: lens edges plus the rim and hinges; arm pieces beyond are dropped
+    cx0 = Math.max(fx0, Math.round(L.x0 - rimT*2.6)); cx1 = Math.min(fx1, Math.round(R.x1 + rimT*2.6));
+    cy0 = Math.max(fy0, Math.round(Math.min(L.y0, R.y0) - rimT*2.2)); cy1 = Math.min(fy1, Math.round(Math.max(L.y1, R.y1) + rimT*1.6));
   } else { // rimless or semi-rimless: estimate from the front's shape
     lc = [fx0 + fw*.26, fy0 + fh*.5]; rc = [fx0 + fw*.74, fy0 + fh*.5]; lensH = fh*.8; sym = .3;
   }
   g.putImageData(d, 0, 0);
-  const pad = 2, o = document.createElement('canvas'); o.width = fw + pad*2; o.height = fh + pad*2;
-  o.getContext('2d').drawImage(c, fx0-pad, fy0-pad, o.width, o.height, 0, 0, o.width, o.height);
-  const sh = ([x,y]) => [x - fx0 + pad, y - fy0 + pad];
-  return {img:o, lc:sh(lc), rc:sh(rc), lensH, score:sym, aspect: fw/fh};
+  const pad = 2, o = document.createElement('canvas'); o.width = cx1 - cx0 + pad*2; o.height = cy1 - cy0 + pad*2;
+  o.getContext('2d').drawImage(c, cx0-pad, cy0-pad, o.width, o.height, 0, 0, o.width, o.height);
+  const sh = ([x2,y2]) => [x2 - cx0 + pad, y2 - cy0 + pad];
+  // hinge points, where the arms start, at the outer edges about a third of the way down
+  const hy = Math.min(lc[1], rc[1]) - lensH*.25;
+  return {img:o, lc:sh(lc), rc:sh(rc), lensH, score:sym, aspect: fw/fh, rimT, rim, hl:sh([cx0+rimT*.5, hy]), hr:sh([cx1-rimT*.5, hy])};
 }
 const CUT = {};
 function cutout(url) {
@@ -768,45 +796,72 @@ function cardSvg(st, colour) {
 }
 
 /* ---------- try-on ---------- */
+function ensureTry(rec) {
+  if (!rec || (tryProd && tryProd.style === rec.id)) return;
+  const top = matchFrames(rec, recommend())[0];
+  tryProd = top ? {style: rec.id, name: top.name, url: top.url} : null;
+}
 function drawTry(rec) {
   const cv = $('#tryCv'), ctx = cv.getContext('2d'), msg = $('#tryMsg');
   if (liveTry) return;
+  ensureTry(rec);
   if (!facePhoto || !faceLm) {
     cv.width = 800; cv.height = 600; ctx.fillStyle = '#191919'; ctx.fillRect(0,0,800,600);
-    ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.ellipse(400,320,190,250,0,0,7); ctx.fill();
-    if (rec) drawFrame(ctx, rec, tryColour(rec), 400, 270, 150, 46, 0);
     msg.textContent = 'Do the face step in this visit to see the frames on your own photo. Photos are never saved.';
     return;
   }
-  if (liveTry) return;
-  cv.width = facePhoto.width; cv.height = facePhoto.height; ctx.drawImage(facePhoto, 0, 0); msg.textContent = '';
+  cv.width = facePhoto.width; cv.height = facePhoto.height; ctx.drawImage(facePhoto, 0, 0);
   if (!rec) return;
+  if (!tryProd) { msg.textContent = 'No shop photo of this style yet. Pick another style.'; return; }
+  const cut = CUT[tryProd.url] && CUT[tryProd.url].done;
+  if (!cut) {
+    msg.textContent = 'Loading the shop photo…';
+    cutout(tryProd.url).then(o => { if (liveTry) return; if (o) drawTry(recommend().recs[S.pick]); else msg.textContent = 'This shop photo could not be used. Try another frame.'; });
+    return;
+  }
+  msg.textContent = 'Trying on: ' + tryProd.name;
   placeFrame(ctx, faceLm, cv.width, cv.height, rec);
 }
+const FILTER_OK = (() => { try { const c = document.createElement('canvas').getContext('2d'); c.filter = 'blur(1px)'; return c.filter === 'blur(1px)'; } catch(e) { return false; } })();
+function faceLight(ctx, pt) {
+  try {
+    const d = ctx.getImageData(Math.max(0, pt[0]-12), Math.max(0, pt[1]-12), 24, 24).data; let y = 0;
+    for (let i = 0; i < d.length; i += 4) y += .299*d[i] + .587*d[i+1] + .114*d[i+2];
+    return y / (d.length/4);
+  } catch(e) { return 160; }
+}
 function placeFrame(ctx, lmk, W, H, rec) {
+  ensureTry(rec);
+  const cut = tryProd && tryProd.url && CUT[tryProd.url] && CUT[tryProd.url].done;
+  if (!cut) { if (tryProd && !CUT[tryProd.url]) cutout(tryProd.url); return; }
   const p = i => P(lmk, i, W, H);
   const sm = smooth(p(468), p(473), liveTry), L = sm.L, R = sm.R;
   const ang = Math.atan2(R[1]-L[1], R[0]-L[0]), ipd = dist(L, R);
   // 3D eye distance: when the head turns, the frame narrows but keeps its height
   const ipd3 = Math.hypot(ipd, (lmk[473].z - lmk[468].z) * W);
-  const cut = tryProd && tryProd.style === rec.id && tryProd.url && CUT[tryProd.url] && CUT[tryProd.url].done;
   const mid = [(L[0]+R[0])/2, (L[1]+R[1])/2];
-  ctx.save(); ctx.translate(mid[0], mid[1]); ctx.rotate(ang);
-  if (cut) {
-    const dx = cut.rc[0]-cut.lc[0], dy = cut.rc[1]-cut.lc[1], idist = Math.hypot(dx, dy);
-    // real frames: the lens centres sit about 13% wider apart than the pupils (e.g. a 52-18 frame on a 62 mm PD)
-    const s3 = ipd3 * FRAME_PD / idist, sx = ipd * FRAME_PD / idist;
-    ctx.rotate(-Math.atan2(dy, dx)); ctx.scale(sx, s3);
-    // pupils sit a little above the middle of each lens
-    const cx = (cut.lc[0]+cut.rc[0])/2, cy = (cut.lc[1]+cut.rc[1])/2 - cut.lensH*.06;
-    ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 6/s3; ctx.shadowOffsetY = 3/s3;
-    ctx.drawImage(cut.img, -cx, -cy);
-    ctx.restore(); return;
-  }
-  const fpd = ipd3 * FRAME_PD, lensW = fpd * (rec.lens === 'big' ? .8 : rec.lens === 'round' ? .7 : .74);
-  ctx.scale(ipd / ipd3, 1);
-  drawFrame(ctx, rec, tryColour(rec), 0, lensW*.06, lensW, fpd - lensW, 0);
+  const dx = cut.rc[0]-cut.lc[0], dy = cut.rc[1]-cut.lc[1], idist = Math.hypot(dx, dy);
+  // real frames: the lens centres sit about 13% wider apart than the pupils (e.g. a 52-18 frame on a 62 mm PD)
+  const s3 = ipd3 * FRAME_PD / idist, sx = ipd * FRAME_PD / idist;
+  // pupils sit a little above the middle of each lens
+  const cx = (cut.lc[0]+cut.rc[0])/2, cy = (cut.lc[1]+cut.rc[1])/2 - cut.lensH*.08;
+  const light = Math.max(.5, Math.min(1.05, faceLight(ctx, p(6)) / 170));
+  ctx.save(); ctx.translate(mid[0], mid[1]); ctx.rotate(ang); ctx.rotate(-Math.atan2(dy, dx)); ctx.scale(sx, s3); ctx.translate(-cx, -cy);
+  const m = ctx.getTransform(); ctx.restore();
+  // temple arms: from each hinge back to the top of the ear, so they disappear behind the head
+  const hl = m.transformPoint(new DOMPoint(...cut.hl)), hr = m.transformPoint(new DOMPoint(...cut.hr));
+  const earL = p(127), earR = p(356), armW = Math.max(1.5, cut.rimT * s3 * .55);
+  ctx.save(); ctx.lineCap = 'round'; ctx.filter = `brightness(${light})`;
+  [[hl, earL], [hr, earR]].forEach(([h, e]) => {
+    const g = ctx.createLinearGradient(h.x, h.y, e[0], e[1]), c = `rgb(${cut.rim.join(',')})`;
+    g.addColorStop(0, c); g.addColorStop(.85, c); g.addColorStop(1, `rgba(${cut.rim.join(',')},0)`);
+    ctx.strokeStyle = g; ctx.lineWidth = armW; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(e[0], e[1] - armW); ctx.stroke();
+  });
   ctx.restore();
+  // soft contact shadow on the face, then the frame itself matched to the room's light
+  if (FILTER_OK) { ctx.save(); ctx.setTransform(m); ctx.translate(0, cut.lensH*.07);
+  ctx.globalAlpha = .28; ctx.filter = `brightness(0) blur(${Math.max(1, 2.5/s3)}px)`; ctx.drawImage(cut.img, 0, 0); ctx.restore(); }
+  ctx.save(); ctx.setTransform(m); ctx.filter = `brightness(${light}) saturate(.92)`; ctx.drawImage(cut.img, 0, 0); ctx.restore();
 }
 
 /* ---------- render ---------- */
@@ -845,7 +900,7 @@ function renderResults() {
   $('#resTitle').textContent = `${R.recs[0].name} frames lead for you`;
   $('#resWhy').innerHTML = `<h3>Why these</h3><p>For ${R.shape==='oval'||R.shape==='oblong'?'an':'a'} ${esc(R.shape)} face: ${esc(SHAPES[R.shape].why)}</p><p>A ${esc(R.tone)} undertone suits ${R.tone==='warm'?'golden, earthy shades such as tortoiseshell, honey and olive':R.tone==='cool'?'crisp shades such as black, silver, navy and berry':'most shades; soft tortoise, crystal and dusty tones are especially easy'}.</p><p class="small">Size: ${R.sizes.map(z => esc(SIZE_MM[z])).join('; or ')}.</p>`;
   S.pick = Math.min(S.pick || 0, R.recs.length - 1);
-  $('#recs').innerHTML = R.recs.map((r, i) => `<div class="rec${i===S.pick?' on':''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===S.pick}"><h3>${esc(r.name)} <small>${i===0?'Top pick':'#'+(i+1)}</small></h3>${(() => { const top = matchFrames(r, R)[0]; return `<img class="hero" alt="" ${top ? `data-url="${esc(top.url)}"` : ''} src="${cardSvg(r, {hex: r.colours[0][1], name: r.colours[0][0]})}">`; })()}<div class="sw">${r.colours.map(c => `<div><i style="background:${c[1]}"></i>${esc(c[0])}</div>`).join('')}</div><ul><li>${esc(r.why)}</li>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul><h4>Real frames in this style</h4>${prodList(r, R)}<p class="small" style="margin:12px 0 0">Search for more ${esc(r.shop)} frames at</p><div class="shops">${SHOPS.map(([n,d]) => `<a href="${shopUrl(d, r)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('');
+  $('#recs').innerHTML = R.recs.map((r, i) => `<div class="rec${i===S.pick?' on':''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===S.pick}"><h3>${esc(r.name)} <small>${i===0?'Top pick':'#'+(i+1)}</small></h3>${(() => { const top = matchFrames(r, R)[0]; return `${top ? `<img class="hero ph" alt="${esc(top.name)}" data-url="${esc(top.url)}" src="${BLANK}">` : ''}`; })()}<div class="sw">${r.colours.map(c => `<div><i style="background:${c[1]}"></i>${esc(c[0])}</div>`).join('')}</div><ul><li>${esc(r.why)}</li>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul><h4>Real frames in this style</h4>${prodList(r, R)}<p class="small" style="margin:12px 0 0">Search for more ${esc(r.shop)} frames at</p><div class="shops">${SHOPS.map(([n,d]) => `<a href="${shopUrl(d, r)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('');
   hydratePhotos($('#recs'));
   drawTry(R.recs[S.pick]);
   const ut = undertone();
