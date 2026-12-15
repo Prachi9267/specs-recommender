@@ -551,10 +551,10 @@ function prodList(rec, R) {
 const PREV = (() => { try { return JSON.parse(localStorage.getItem('framefinder.photos') || '{}'); } catch(e) { return {}; } })();
 const pending = {};
 function getPreview(url) {
-  if (PREV[url] && Date.now() - PREV[url].t < 6048e5) return Promise.resolve(PREV[url]);
+  if (PREV[url] && PREV[url].images && Date.now() - PREV[url].t < 6048e5) return Promise.resolve(PREV[url]);
   return pending[url] ||= fetch('api/preview?url=' + encodeURIComponent(url)).then(r => r.ok ? r.json() : null).then(d => {
     if (!d || d.error) return null;
-    PREV[url] = {image: d.image, price: d.price, currency: d.currency, home: d.landedOnHome, t: Date.now()};
+    PREV[url] = {image: d.image, images: d.images || [], price: d.price, currency: d.currency, home: d.landedOnHome, t: Date.now()};
     try { localStorage.setItem('framefinder.photos', JSON.stringify(PREV)); } catch(e) {}
     return PREV[url];
   }).catch(() => null);
@@ -570,34 +570,78 @@ function hydratePhotos(root) {
     if (pr && pv.price) pr.textContent = (pv.currency === 'INR' ? '₹' : (pv.currency || '') + ' ') + Number(pv.price).toLocaleString('en-IN');
   }));
 }
-// cut the frame out of a product photo: background colour from the corners becomes transparent, then crop
+// Cut the frame out of a product photo and find its lens centres, so the try-on can
+// put each lens centre over each pupil. Front-on photos are preferred over angled ones.
+function analyse(im) {
+  const sc = Math.min(1, 700 / im.naturalWidth), W = Math.round(im.naturalWidth*sc), H = Math.round(im.naturalHeight*sc);
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0, W, H);
+  let d; try { d = g.getImageData(0, 0, W, H); } catch(e) { return null; }
+  const px = d.data, N = W*H, bg = [0,0,0], cs = [[1,1],[W-2,1],[1,H-2],[W-2,H-2],[W>>1,1],[W>>1,H-2]];
+  cs.forEach(([x,y]) => { const k = (y*W+x)*4; for (let i = 0; i < 3; i++) bg[i] += px[k+i]/cs.length; });
+  const diff = new Float32Array(N);
+  for (let i = 0; i < N; i++) diff[i] = Math.hypot(px[i*4]-bg[0], px[i*4+1]-bg[1], px[i*4+2]-bg[2]);
+  const T = 22, isBg = i => diff[i] < T;
+  // background reachable from the border = outside; background not reachable = inside the rims (lenses)
+  const out = new Uint8Array(N), q = new Int32Array(N); let h = 0, t = 0;
+  const push = i => { if (!out[i] && isBg(i)) { out[i] = 1; q[t++] = i; } };
+  for (let x = 0; x < W; x++) { push(x); push((H-1)*W+x); } for (let y = 0; y < H; y++) { push(y*W); push(y*W+W-1); }
+  while (h < t) { const i = q[h++], x = i % W; if (x > 0) push(i-1); if (x < W-1) push(i+1); if (i >= W) push(i-W); if (i < N-W) push(i+W); }
+  // opaque mask and soft alpha; lens areas get a faint tint so they read as glass
+  const col = new Float32Array(W);
+  for (let i = 0; i < N; i++) {
+    const a = Math.max(0, Math.min(255, (diff[i] - T*.6) * 6));
+    px[i*4+3] = isBg(i) ? (out[i] ? 0 : 28) : a;
+    if (!isBg(i)) col[i % W]++;
+  }
+  // the front of the frame: columns dense with frame; thin temple arms at the sides are trimmed
+  const mx = Math.max(...col); let fx0 = 0, fx1 = W-1;
+  while (fx0 < W && col[fx0] < mx*.22) fx0++; while (fx1 > 0 && col[fx1] < mx*.22) fx1--;
+  if (fx1 - fx0 < W*.2) return null;
+  let fy0 = H, fy1 = 0;
+  for (let y = 0; y < H; y++) for (let x = fx0; x <= fx1; x++) if (!isBg(y*W+x)) { if (y < fy0) fy0 = y; if (y > fy1) fy1 = y; break; }
+  for (let y = H-1; y > fy1; y--) for (let x = fx0; x <= fx1; x++) if (!isBg(y*W+x)) { fy1 = y; y = 0; break; }
+  // lens holes: inside background pixels, split at the centre of the front
+  const mid = (fx0 + fx1) / 2, L = {n:0,x:0,y:0,x0:W,x1:0,y0:H,y1:0}, R = {...L};
+  for (let y = fy0; y <= fy1; y++) for (let x = fx0; x <= fx1; x++) { const i = y*W+x; if (isBg(i) && !out[i]) { const s = x < mid ? L : R; s.n++; s.x += x; s.y += y; s.x0 = Math.min(s.x0,x); s.x1 = Math.max(s.x1,x); s.y0 = Math.min(s.y0,y); s.y1 = Math.max(s.y1,y); } }
+  const fw = fx1 - fx0, fh = fy1 - fy0;
+  let lc, rc, lensH, sym;
+  if (L.n > fw*fh*.03 && R.n > fw*fh*.03) {
+    lc = [L.x/L.n, L.y/L.n]; rc = [R.x/R.n, R.y/R.n]; lensH = ((L.y1-L.y0) + (R.y1-R.y0)) / 2;
+    sym = Math.min(L.n, R.n) / Math.max(L.n, R.n) * (1 - Math.min(1, Math.abs((lc[0]+rc[0])/2 - mid) / fw * 4)) * (1 - Math.min(1, Math.abs(lc[1]-rc[1]) / fh * 3));
+  } else { // rimless or semi-rimless: estimate from the front's shape
+    lc = [fx0 + fw*.26, fy0 + fh*.5]; rc = [fx0 + fw*.74, fy0 + fh*.5]; lensH = fh*.8; sym = .3;
+  }
+  g.putImageData(d, 0, 0);
+  const pad = 2, o = document.createElement('canvas'); o.width = fw + pad*2; o.height = fh + pad*2;
+  o.getContext('2d').drawImage(c, fx0-pad, fy0-pad, o.width, o.height, 0, 0, o.width, o.height);
+  const sh = ([x,y]) => [x - fx0 + pad, y - fy0 + pad];
+  return {img:o, lc:sh(lc), rc:sh(rc), lensH, score:sym, aspect: fw/fh};
+}
 const CUT = {};
 function cutout(url) {
   if (CUT[url]) return CUT[url];
-  const pr = CUT[url] = getPreview(url).then(pv => new Promise(res => {
-    if (!pv || !pv.image) return res(null);
-    const im = new Image(); im.onerror = () => res(null);
-    im.onload = () => {
-      const c = document.createElement('canvas'), sc = Math.min(1, 900 / im.naturalWidth); c.width = Math.round(im.naturalWidth*sc); c.height = Math.round(im.naturalHeight*sc);
-      const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(im, 0, 0, c.width, c.height);
-      let d; try { d = g.getImageData(0, 0, c.width, c.height); } catch(e) { return res(null); }
-      const px = d.data, W = c.width, H = c.height, bg = [0,0,0];
-      [[2,2],[W-3,2],[2,H-3],[W-3,H-3]].forEach(([x,y]) => { const k = (y*W+x)*4; bg[0]+=px[k]/4; bg[1]+=px[k+1]/4; bg[2]+=px[k+2]/4; });
-      let x0 = W, y0 = H, x1 = 0, y1 = 0;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const k = (y*W+x)*4, dd = Math.hypot(px[k]-bg[0], px[k+1]-bg[1], px[k+2]-bg[2]);
-        const a = Math.max(0, Math.min(255, (dd - 14) * 7)); px[k+3] = a;
-        if (a > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      }
-      if (x1 <= x0 || y1 <= y0) return res(null);
-      g.putImageData(d, 0, 0);
-      const o = document.createElement('canvas'); o.width = x1-x0+1; o.height = y1-y0+1; o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
-      res(o);
-    };
-    im.src = photoSrc(pv.image);
-  }));
+  const pr = CUT[url] = getPreview(url).then(async pv => {
+    const list = pv ? (pv.images && pv.images.length ? pv.images : pv.image ? [pv.image] : []) : [];
+    let best = null;
+    for (const src of list.slice(0, 5)) {
+      const im = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = photoSrc(src); });
+      const a = im && analyse(im);
+      // front-on photos are wide and symmetric with two clear lenses
+      if (a && a.aspect > 1.6 && (!best || a.score > best.score)) best = a;
+      if (best && best.score > .8) break;
+    }
+    return best;
+  });
   pr.then(o => { pr.done = o; });
   return pr;
+}
+// steadier live try-on: smooth the pupils between frames
+let SM = null;
+const FRAME_PD = 1.13;
+function smooth(L, R, live) {
+  if (!live || !SM) { SM = {L:[...L], R:[...R]}; return SM; }
+  const k = .45; SM.L = SM.L.map((v,i) => v + (L[i]-v)*k); SM.R = SM.R.map((v,i) => v + (R[i]-v)*k); return SM;
 }
 const tryColour = rec => tryProd && tryProd.style === rec.id ? {hex: tryProd.hex, name: tryProd.name} : {hex: rec.colours[0][1], name: rec.colours[0][0]};
 
@@ -741,16 +785,28 @@ function drawTry(rec) {
 }
 function placeFrame(ctx, lmk, W, H, rec) {
   const p = i => P(lmk, i, W, H);
-  const L = p(468), R = p(473), ang = Math.atan2(R[1]-L[1], R[0]-L[0]), ipd = dist(L, R), face = dist(p(234), p(454));
-  const lensW = Math.max(ipd * .8, Math.min(ipd * 1.02, face * .44)) * (sizeOf() === 'large' ? 1.06 : sizeOf() === 'small' ? .94 : 1) * (rec.lens === 'big' ? 1.08 : 1);
-  const gap = ipd - lensW;
+  const sm = smooth(p(468), p(473), liveTry), L = sm.L, R = sm.R;
+  const ang = Math.atan2(R[1]-L[1], R[0]-L[0]), ipd = dist(L, R);
+  // 3D eye distance: when the head turns, the frame narrows but keeps its height
+  const ipd3 = Math.hypot(ipd, (lmk[473].z - lmk[468].z) * W);
   const cut = tryProd && tryProd.style === rec.id && tryProd.url && CUT[tryProd.url] && CUT[tryProd.url].done;
+  const mid = [(L[0]+R[0])/2, (L[1]+R[1])/2];
+  ctx.save(); ctx.translate(mid[0], mid[1]); ctx.rotate(ang);
   if (cut) {
-    const w = Math.min(face * 1.02, (lensW*2 + Math.max(gap, lensW*.12)) * 1.18), h = w * cut.height / cut.width;
-    ctx.save(); ctx.translate((L[0]+R[0])/2, (L[1]+R[1])/2); ctx.rotate(ang); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = w*.01; ctx.shadowOffsetY = w*.006;
-    ctx.drawImage(cut, -w/2, -h*.5, w, h); ctx.restore(); return;
+    const dx = cut.rc[0]-cut.lc[0], dy = cut.rc[1]-cut.lc[1], idist = Math.hypot(dx, dy);
+    // real frames: the lens centres sit about 13% wider apart than the pupils (e.g. a 52-18 frame on a 62 mm PD)
+    const s3 = ipd3 * FRAME_PD / idist, sx = ipd * FRAME_PD / idist;
+    ctx.rotate(-Math.atan2(dy, dx)); ctx.scale(sx, s3);
+    // pupils sit a little above the middle of each lens
+    const cx = (cut.lc[0]+cut.rc[0])/2, cy = (cut.lc[1]+cut.rc[1])/2 - cut.lensH*.06;
+    ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 6/s3; ctx.shadowOffsetY = 3/s3;
+    ctx.drawImage(cut.img, -cx, -cy);
+    ctx.restore(); return;
   }
-  drawFrame(ctx, rec, tryColour(rec), (L[0]+R[0])/2, (L[1]+R[1])/2 + lensW*.04, lensW, Math.max(gap, lensW*.12), ang);
+  const fpd = ipd3 * FRAME_PD, lensW = fpd * (rec.lens === 'big' ? .8 : rec.lens === 'round' ? .7 : .74);
+  ctx.scale(ipd / ipd3, 1);
+  drawFrame(ctx, rec, tryColour(rec), 0, lensW*.06, lensW, fpd - lensW, 0);
+  ctx.restore();
 }
 
 /* ---------- render ---------- */

@@ -36,6 +36,23 @@ def _meta(page, prop):
     return None
 
 
+def _jsonld_images(page):
+    out = []
+    for block in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page, re.S | re.I):
+        try:
+            data = json.loads(block.strip())
+        except ValueError:
+            continue
+        for item in data if isinstance(data, list) else [data]:
+            if isinstance(item, dict) and "Product" in str(item.get("@type", "")):
+                imgs = item.get("image") or []
+                for im in imgs if isinstance(imgs, list) else [imgs]:
+                    im = im.get("url") if isinstance(im, dict) else im
+                    if isinstance(im, str) and im not in out:
+                        out.append(im)
+    return out
+
+
 def _jsonld_image(page):
     for block in re.findall(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page, re.S | re.I):
         try:
@@ -64,7 +81,10 @@ def preview(url):
     if img:
         img = urllib.parse.urljoin(final, img)
     landed_home = urllib.parse.urlparse(final).path in ("", "/")
-    return 200, {"image": img if img and allowed(img, IMAGE_DOMAINS) else None, "title": _meta(page, "og:title"),
+    imgs = [urllib.parse.urljoin(final, i) for i in ([img] if img else []) + _jsonld_images(page)]
+    imgs += [urllib.parse.urljoin(final, html.unescape(m)) for m in re.findall(r'<meta[^>]+property=["\']og:image["\'][^>]*content=["\']([^"\']+)', page, re.I)]
+    imgs = list(dict.fromkeys(i for i in imgs if allowed(i, IMAGE_DOMAINS)))[:6]
+    return 200, {"image": img if img and allowed(img, IMAGE_DOMAINS) else None, "images": imgs, "title": _meta(page, "og:title"),
                  "price": price, "currency": cur, "finalUrl": final, "landedOnHome": landed_home}
 
 

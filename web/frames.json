@@ -1,718 +1,5 @@
 [
  {
-  "shop": "Lenskart",
-  "name": "Black Full Rim Rectangle Vincent Chase Classic Acetate VC E13676-C1",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e13676-full-rim-acetate-c1-eyeglasses.html",
-  "styles": [
-   "rect"
-  ],
-  "colours": [
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Blue Transparent Black Full Rim Rectangle Vincent Chase Classic Acetate VC E11558-C4",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e11558-c4-eyeglasses.html",
-  "styles": [
-   "rect"
-  ],
-  "colours": [
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   },
-   {
-    "name": "blue",
-    "family": "cool",
-    "hex": "#2a4fb8"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Grey Transparent Full Rim Rectangle Vincent Chase Essential VC E13883-C2",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e13883-c2-eyeglasses.html",
-  "styles": [
-   "rect"
-  ],
-  "colours": [
-   {
-    "name": "grey",
-    "family": "cool",
-    "hex": "#8c939b"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Pink Transparent Full Rim Rectangle Vincent Chase Classic Acetate VC E13447-C6",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e13447-c6-eyeglasses.html",
-  "styles": [
-   "rect"
-  ],
-  "colours": [
-   {
-    "name": "pink",
-    "family": "cool",
-    "hex": "#e07aa8"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Full Rim Rectangle Medium Size-51 Vincent Chase Classic Acetate VC 8012",
-  "url": "https://www.lenskart.com/full-rim-rectangle-medium-size-51-vincent-chase-vagabond-vc-8012-eyeglasses.html",
-  "styles": [
-   "rect"
-  ],
-  "colours": [],
-  "material": "acetate",
-  "size": "medium",
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Black Full Rim Cat Eye Vincent Chase Classic Acetate VC E13741-C9",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e13741-c9-c9-eyeglasses.html",
-  "styles": [
-   "cateye"
-  ],
-  "colours": [
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Brown Transparent Silver Full Rim Cat Eye Vincent Chase Blend Edit VC E14973-C2",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e14973-c2-eyeglasses.html",
-  "styles": [
-   "cateye"
-  ],
-  "colours": [
-   {
-    "name": "brown",
-    "family": "warm",
-    "hex": "#6b4226"
-   },
-   {
-    "name": "silver",
-    "family": "cool",
-    "hex": "#b9bec5"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gold Black Full Rim Cat Eye Vincent Chase Sleek Steel VC E14207-C1",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e14207-c1-eyeglasses.html",
-  "styles": [
-   "cateye"
-  ],
-  "colours": [
-   {
-    "name": "gold",
-    "family": "warm",
-    "hex": "#c8a24a"
-   },
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   }
-  ],
-  "material": "metal",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Metal Purple Full Rim Cat Eye Vincent Chase Sleek Steel VC E12446-C2",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e12446-c2-eyeglasses.html",
-  "styles": [
-   "cateye"
-  ],
-  "colours": [
-   {
-    "name": "purple",
-    "family": "cool",
-    "hex": "#7a4bb8"
-   }
-  ],
-  "material": "metal",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Brown Tortoise Full Rim Cat Eye Vincent Chase Classic Acetate VC E13510-C1",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e13510-c1-eyeglasses.html",
-  "styles": [
-   "cateye"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   },
-   {
-    "name": "brown",
-    "family": "warm",
-    "hex": "#6b4226"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Silver Blue Full Rim Cat Eye Vincent Chase Sleek Steel VC E14207-C2",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e14207-c2-eyeglasses.html",
-  "styles": [
-   "cateye"
-  ],
-  "colours": [
-   {
-    "name": "silver",
-    "family": "cool",
-    "hex": "#b9bec5"
-   },
-   {
-    "name": "blue",
-    "family": "cool",
-    "hex": "#2a4fb8"
-   }
-  ],
-  "material": "metal",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gunmetal Full Rim Aviator John Jacobs Supreme Steel JJ E70058 W-C1",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e70058/w-c1-eyeglasses.html",
-  "styles": [
-   "aviator"
-  ],
-  "colours": [
-   {
-    "name": "gunmetal",
-    "family": "cool",
-    "hex": "#5b5f66"
-   }
-  ],
-  "material": "metal",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Transparent Full Rim Aviator John Jacobs Rich Acetate JJ E13572S-C2",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e13572s-c2-eyeglasses.html",
-  "styles": [
-   "aviator"
-  ],
-  "colours": [
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Black Brown Copper Full Rim Aviator Lenskart Air Fusion LA E14201-C3",
-  "url": "https://www.lenskart.com/lenskart-air-la-e14201-c3-eyeglasses.html",
-  "styles": [
-   "aviator"
-  ],
-  "colours": [
-   {
-    "name": "brown",
-    "family": "warm",
-    "hex": "#6b4226"
-   },
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Blue Full Rim Aviator Lenskart Studio LK E15185-C1",
-  "url": "https://www.lenskart.com/lenskart-lk-e15185-c1-eyeglasses.html",
-  "styles": [
-   "aviator"
-  ],
-  "colours": [
-   {
-    "name": "blue",
-    "family": "cool",
-    "hex": "#2a4fb8"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gold Black Full Rim Aviator John Jacobs JJ E16385-C1",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e16385-c1-eyeglasses.html",
-  "styles": [
-   "aviator"
-  ],
-  "colours": [
-   {
-    "name": "gold",
-    "family": "warm",
-    "hex": "#c8a24a"
-   },
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gold Full Rim Round John Jacobs SG Essentials JJ E12518AF-C1",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e12518af-c1-eyeglasses.html",
-  "styles": [
-   "round"
-  ],
-  "colours": [
-   {
-    "name": "gold",
-    "family": "warm",
-    "hex": "#c8a24a"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gold Maroon Tortoise Full Rim Round John Jacobs Rich Acetate JJ E13742-C3",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e13742-c3-eyeglasses.html",
-  "styles": [
-   "round"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   },
-   {
-    "name": "gold",
-    "family": "warm",
-    "hex": "#c8a24a"
-   },
-   {
-    "name": "burgundy",
-    "family": "cool",
-    "hex": "#6d1a36"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gold Brown Full Rim Round John Jacobs Supreme Steel JJ E14153-C3",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e14153-c3-eyeglasses.html",
-  "styles": [
-   "round"
-  ],
-  "colours": [
-   {
-    "name": "gold",
-    "family": "warm",
-    "hex": "#c8a24a"
-   },
-   {
-    "name": "brown",
-    "family": "warm",
-    "hex": "#6b4226"
-   }
-  ],
-  "material": "metal",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gold Pink Transparent Full Rim Round John Jacobs Ultimate Flex JJ E13912-C1",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e13912-c1-eyeglasses.html",
-  "styles": [
-   "round"
-  ],
-  "colours": [
-   {
-    "name": "gold",
-    "family": "warm",
-    "hex": "#c8a24a"
-   },
-   {
-    "name": "pink",
-    "family": "cool",
-    "hex": "#e07aa8"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Transparent Gold Full Rim Hexagonal Lenskart Air Comfort LA E13518-C3",
-  "url": "https://www.lenskart.com/lenskart-air-la-e13518-c3-eyeglasses.html",
-  "styles": [
-   "geo"
-  ],
-  "colours": [
-   {
-    "name": "gold",
-    "family": "warm",
-    "hex": "#c8a24a"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Blue Transparent Full Rim Hexagonal John Jacobs Ultimate Flex JJ E13911-C4",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e13911-c4-eyeglasses.html",
-  "styles": [
-   "geo"
-  ],
-  "colours": [
-   {
-    "name": "blue",
-    "family": "cool",
-    "hex": "#2a4fb8"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Pink Transparent Full Rim Hexagonal Lenskart SG Essentials LA E14134AF C1",
-  "url": "https://www.lenskart.com/lenskart-air-la-e14134af-c1-c1-eyeglasses.html",
-  "styles": [
-   "geo"
-  ],
-  "colours": [
-   {
-    "name": "pink",
-    "family": "cool",
-    "hex": "#e07aa8"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Purple Gunmetal Full Rim Hexagonal Lenskart Air Comfort LA E14097-C5",
-  "url": "https://www.lenskart.com/lenskart-air-la-e14097-c5-eyeglasses.html",
-  "styles": [
-   "geo"
-  ],
-  "colours": [
-   {
-    "name": "gunmetal",
-    "family": "cool",
-    "hex": "#5b5f66"
-   },
-   {
-    "name": "purple",
-    "family": "cool",
-    "hex": "#7a4bb8"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gold Tortoise Full Rim Hexagonal Vincent Chase Air VC E11824-C2",
-  "url": "https://www.lenskart.com/golden-tortoise-full-rim-hexagonal-small-size-52-vincent-chase-air-signia-vc-e11824-c2-eyeglasses.html",
-  "styles": [
-   "geo"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   },
-   {
-    "name": "gold",
-    "family": "warm",
-    "hex": "#c8a24a"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Silver Rimless Round Owndays Titanium OD E50102",
-  "url": "https://www.lenskart.com/owndays-od-e50102-c1-eyeglasses.html",
-  "styles": [
-   "rimless",
-   "round"
-  ],
-  "colours": [
-   {
-    "name": "silver",
-    "family": "cool",
-    "hex": "#b9bec5"
-   }
-  ],
-  "material": "metal",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Gunmetal Black Rimless Rectangle Medium Size-53 John Jacobs Pro Titanium JJ E11332-C2",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e11332-c2-eyeglasses.html",
-  "styles": [
-   "rimless",
-   "rect"
-  ],
-  "colours": [
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   },
-   {
-    "name": "gunmetal",
-    "family": "cool",
-    "hex": "#5b5f66"
-   }
-  ],
-  "material": "metal",
-  "size": "medium",
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Rose Gold Pink Rimless Cat Eye John Jacobs Pro Titanium JJ E12342-C2",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e12342-c2-eyeglasses.html",
-  "styles": [
-   "cateye",
-   "rimless"
-  ],
-  "colours": [
-   {
-    "name": "pink",
-    "family": "cool",
-    "hex": "#e07aa8"
-   },
-   {
-    "name": "rose gold",
-    "family": "neutral",
-    "hex": "#c99a86"
-   }
-  ],
-  "material": "metal",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Transparent Brown Tortoise Full Rim Square Vincent Chase Classic Acetate VC E14811-C3",
-  "url": "https://www.lenskart.com/vincent-chase-vc-e14811-c3-eyeglasses.html",
-  "styles": [
-   "square"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   },
-   {
-    "name": "brown",
-    "family": "warm",
-    "hex": "#6b4226"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Blue Transparent Tortoise Full Rim Square John Jacobs Rich Acetate JJ E16685-C2",
-  "url": "https://www.lenskart.com/john-jacobs-jj-e16685-c2-eyeglasses.html",
-  "styles": [
-   "square"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   },
-   {
-    "name": "blue",
-    "family": "cool",
-    "hex": "#2a4fb8"
-   },
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": "acetate",
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Tortoise Full Rim Square Lenskart SG Essentials LA E13511AF-C5",
-  "url": "https://www.lenskart.com/lenskart-air-la-e13511af-c5-eyeglasses.html",
-  "styles": [
-   "square"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
-  "shop": "Lenskart",
-  "name": "Tortoise Black Full Rim Square Lenskart Air SG Flex LA E12495-C3",
-  "url": "https://www.lenskart.com/vincent-chase-full-rim-square-vc-e12495-c3-eyeglasses.html",
-  "styles": [
-   "square"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   },
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   }
-  ],
-  "material": null,
-  "size": null,
-  "collection": false
- },
- {
   "shop": "Titan Eye+",
   "name": "Black Round Rimmed Eyeglasses from Titan",
   "url": "https://www.titaneyeplus.com/product/black-round-rimmed-eyeglasses-from-titan-ts1035mfc3sbkv",
@@ -857,47 +144,11 @@
   "collection": false
  },
  {
-  "shop": "Ray-Ban",
-  "name": "Clubmaster Optics RB5154 Browline Polished Transparent (51-21)",
-  "url": "https://www.ray-ban.com/usa/eyeglasses/RX5154clubmaster%20optics-transparent/8053672832839",
+  "shop": "Titan Eye+",
+  "name": "Black Rectangle Semi-Rimmed Eyeglasses from Titan",
+  "url": "https://www.titaneyeplus.com/product/black-rectangle-semi-rimmed-eyeglasses-from-titan-y1053b1a1",
   "styles": [
-   "browline"
-  ],
-  "colours": [
-   {
-    "name": "clear",
-    "family": "neutral",
-    "hex": "#cfd6db"
-   }
-  ],
-  "material": null,
-  "size": "medium",
-  "collection": false
- },
- {
-  "shop": "Ray-Ban",
-  "name": "Clubmaster Optics RB5154 Browline Polished Dark Havana Tortoise (49-21)",
-  "url": "https://www.ray-ban.com/usa/eyeglasses/0RX5154-clubmaster%20optics-tortoise/805289345015",
-  "styles": [
-   "browline"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   }
-  ],
-  "material": null,
-  "size": "small",
-  "collection": false
- },
- {
-  "shop": "Ray-Ban",
-  "name": "Clubmaster Optics RB5154 Browline Matte Black (53-21)",
-  "url": "https://www.ray-ban.com/usa/eyeglasses/RX5154clubmaster%20optics-black/7895653262362",
-  "styles": [
-   "browline"
+   "rect"
   ],
   "colours": [
    {
@@ -907,74 +158,34 @@
    }
   ],
   "material": null,
-  "size": "medium",
-  "collection": false
- },
- {
-  "shop": "Ray-Ban",
-  "name": "Clubmaster Optics RB5154 Browline Red Havana (49-21)",
-  "url": "https://www.ray-ban.com/usa/eyeglasses/RX5154clubmaster%20optics-red%20havana/805289270119",
-  "styles": [
-   "browline"
-  ],
-  "colours": [
-   {
-    "name": "tortoise",
-    "family": "warm",
-    "hex": "#6f4527"
-   },
-   {
-    "name": "red",
-    "family": "warm",
-    "hex": "#b8262a"
-   }
-  ],
-  "material": null,
-  "size": "small",
-  "collection": false
- },
- {
-  "shop": "Ray-Ban",
-  "name": "Round Metal Optics RB3447V Matte Black (50-21)",
-  "url": "https://www.ray-ban.com/usa/eyeglasses/RX3447Vround%20metal%20optics-black/8053672357042",
-  "styles": [
-   "round"
-  ],
-  "colours": [
-   {
-    "name": "black",
-    "family": "cool",
-    "hex": "#151515"
-   }
-  ],
-  "material": "metal",
-  "size": "small",
-  "collection": false
- },
- {
-  "shop": "Ray-Ban",
-  "name": "Round Metal Optics RB3447V Blue metal",
-  "url": "https://www.ray-ban.com/usa/eyeglasses/RX3447V%20UNISEX%20002-round%20metal%20optics-blue/8053672875263",
-  "styles": [
-   "round"
-  ],
-  "colours": [
-   {
-    "name": "blue",
-    "family": "cool",
-    "hex": "#2a4fb8"
-   }
-  ],
-  "material": "metal",
   "size": null,
   "collection": false
  },
  {
-  "shop": "Ray-Ban",
-  "name": "Round Metal Optics RB3447V Gold metal",
-  "url": "https://www.ray-ban.com/usa/eyeglasses/RX3447V%20MALE%20001-round%20metal%20optics-gold/8053672727708",
+  "shop": "Titan Eye+",
+  "name": "Black Rectangle Rimmed Eyeglasses from Titan",
+  "url": "https://www.titaneyeplus.com/product/black-rectangle-rimmed-eyeglasses-from-titan-t2424a1a1",
   "styles": [
-   "round"
+   "rect"
+  ],
+  "colours": [
+   {
+    "name": "black",
+    "family": "cool",
+    "hex": "#151515"
+   }
+  ],
+  "material": null,
+  "size": null,
+  "collection": false
+ },
+ {
+  "shop": "Titan Eye+",
+  "name": "Gold Rectangle Rimless Eyeglasses from Titan",
+  "url": "https://www.titaneyeplus.com/product/gold-rectangle-rimless-eyeglasses-from-titan-tw1023mrm1",
+  "styles": [
+   "rimless",
+   "rect"
   ],
   "colours": [
    {
@@ -983,8 +194,190 @@
     "hex": "#c8a24a"
    }
   ],
+  "material": null,
+  "size": null,
+  "collection": false
+ },
+ {
+  "shop": "Titan Eye+",
+  "name": "Black Rectangle Rimmed Eyeglasses from Titan TW1040",
+  "url": "https://www.titaneyeplus.com/product/black-rectangle-rimmed-eyeglasses-from-titan-tw1040mfp1",
+  "styles": [
+   "rect"
+  ],
+  "colours": [
+   {
+    "name": "black",
+    "family": "cool",
+    "hex": "#151515"
+   }
+  ],
+  "material": null,
+  "size": null,
+  "collection": false
+ },
+ {
+  "shop": "Titan Eye+",
+  "name": "Black Rectangle Rimless Eyeglasses from Titan",
+  "url": "https://www.titaneyeplus.com/product/black-rectangle-rimless-eyeglasses-from-titan-tr1190a1a1",
+  "styles": [
+   "rimless",
+   "rect"
+  ],
+  "colours": [
+   {
+    "name": "black",
+    "family": "cool",
+    "hex": "#151515"
+   }
+  ],
+  "material": null,
+  "size": null,
+  "collection": false
+ },
+ {
+  "shop": "Titan Eye+",
+  "name": "Silver Rectangle Rimless Eyeglasses from Titan",
+  "url": "https://www.titaneyeplus.com/product/silver-rectangle-rimless-eyeglasses-from-titan-y1073a1a1",
+  "styles": [
+   "rimless",
+   "rect"
+  ],
+  "colours": [
+   {
+    "name": "silver",
+    "family": "cool",
+    "hex": "#b9bec5"
+   }
+  ],
+  "material": null,
+  "size": null,
+  "collection": false
+ },
+ {
+  "shop": "Titan Eye+",
+  "name": "Brown Rectangle Rimmed Eyeglasses from Titan",
+  "url": "https://www.titaneyeplus.com/product/brown-rectangle-rimmed-eyeglasses-from-titan-ti1027mfp3v",
+  "styles": [
+   "rect"
+  ],
+  "colours": [
+   {
+    "name": "brown",
+    "family": "warm",
+    "hex": "#6b4226"
+   }
+  ],
+  "material": null,
+  "size": null,
+  "collection": false
+ },
+ {
+  "shop": "Titan Eye+",
+  "name": "Mustard Rectangle Eyeglasses from Titan",
+  "url": "https://www.titaneyeplus.com/product/mustard-rectangle-eyeglasses-for-men-and-women-tc1235ufc5lylv",
+  "styles": [
+   "rect"
+  ],
+  "colours": [
+   {
+    "name": "yellow",
+    "family": "warm",
+    "hex": "#d4a017"
+   }
+  ],
+  "material": null,
+  "size": null,
+  "collection": false
+ },
+ {
+  "shop": "John Jacobs",
+  "name": "Gatsby Black Aviator John Jacobs Pro Titanium JJ E10266",
+  "url": "https://www.johnjacobseyewear.com/products/gatsby",
+  "styles": [
+   "aviator"
+  ],
+  "colours": [
+   {
+    "name": "black",
+    "family": "cool",
+    "hex": "#151515"
+   }
+  ],
   "material": "metal",
   "size": null,
+  "collection": false
+ },
+ {
+  "shop": "Lenskart",
+  "name": "Lenskart cat eye eyeglasses (collection)",
+  "url": "https://www.lenskart.com/eyeglasses/frame-shape/cat-eye-eyeglasses/all.html",
+  "styles": [
+   "cateye"
+  ],
+  "colours": [],
+  "material": null,
+  "size": null,
+  "collection": true
+ },
+ {
+  "shop": "Lenskart",
+  "name": "Lenskart rimless eyeglasses (collection)",
+  "url": "https://www.lenskart.com/eyeglasses/frame-style/rimless.html",
+  "styles": [
+   "rimless"
+  ],
+  "colours": [],
+  "material": null,
+  "size": null,
+  "collection": true
+ },
+ {
+  "shop": "Ray-Ban",
+  "name": "Clubmaster Optics RX5154 Browline Black (49-21)",
+  "url": "https://india.ray-ban.com/clubmaster-optics-0rx5154200049.html",
+  "styles": [
+   "browline"
+  ],
+  "colours": [
+   {
+    "name": "black",
+    "family": "cool",
+    "hex": "#151515"
+   }
+  ],
+  "material": null,
+  "size": "small",
+  "collection": false
+ },
+ {
+  "shop": "Ray-Ban",
+  "name": "Clubmaster Optics RX5154 Browline Black (53-21)",
+  "url": "https://india.ray-ban.com/ray-ban-frames-black-frame-0rx5154-square-black-frame-clear-lens-0rx5154200053-black.html",
+  "styles": [
+   "browline"
+  ],
+  "colours": [
+   {
+    "name": "black",
+    "family": "cool",
+    "hex": "#151515"
+   }
+  ],
+  "material": null,
+  "size": "medium",
+  "collection": false
+ },
+ {
+  "shop": "Ray-Ban",
+  "name": "Round Metal Optics RX3447V metal (50-21)",
+  "url": "https://india.ray-ban.com/round-metal-optics-0rx3447v299150.html",
+  "styles": [
+   "round"
+  ],
+  "colours": [],
+  "material": "metal",
+  "size": "small",
   "collection": false
  },
  {
