@@ -83,8 +83,8 @@ legend{font-weight:600;font-size:17px;padding:0}
 textarea{width:100%;font:16px/1.5 Inter,sans-serif;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);margin-top:6px}
 .rec h4{font:600 15px Inter,sans-serif;margin:16px 0 8px}
 .prods{display:grid;gap:10px}
-.prod{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px}
-.prod img{width:84px;height:auto;background:var(--bg);border-radius:8px}
+.prod{display:grid;grid-template-columns:116px minmax(0,1fr);gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px}
+.prod img{width:116px;height:auto;background:var(--bg);border-radius:8px}
 .prod b{display:block;font-size:14px;line-height:1.3;font-weight:600}
 .prod span{display:block;font-size:13px;color:var(--mute);text-transform:capitalize}
 .pa{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}
@@ -194,7 +194,7 @@ pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto;font-
     <div>
       <div class="stage" id="tryStage"><canvas id="tryCv"></canvas><div class="msg" id="tryMsg"></div></div>
       <div class="btns" style="margin-top:12px"><button class="pri" id="tryLive">Try on with live video</button><button id="tryStop" class="hidden">Stop video</button></div>
-      <p class="note">A drawn sketch of each style that follows your face as you move, not an exact fit. Tap another style below to swap it.</p>
+      <p class="note">A drawing of each frame in its real colour and finish that follows your face as you move. It shows the look, not an exact fit. Tap another style below to swap it.</p>
     </div>
     <div class="side">
       <h2 id="resTitle">Your best frames</h2>
@@ -541,9 +541,9 @@ function prodList(rec, R) {
   for (const f of all) { if (picks.length >= 4) break; if ((shops[f.shop] || 0) >= 2) continue; shops[f.shop] = (shops[f.shop] || 0) + 1; picks.push(f); }
   const coll = FRAMES.filter(f => f.collection && f.styles.includes(rec.id));
   if (!picks.length && !coll.length) return '<p class="small">No frames in this style on the list yet. Use the shop searches below.</p>';
-  return `<div class="prods">${picks.map(f => { const hex = (f.colours[0] || {}).hex || '#555'; return `<div class="prod"><img alt="" src="${cardSvg(rec, hex)}"><div><b>${esc(f.name)}</b><span>${esc(f.shop)}${f.colours.length ? ' · ' + esc(f.colours.map(c => c.name).join(', ')) : ''}</span><div class="pa"><a href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.shop)}</a><button type="button" class="tbtn" data-hex="${esc(hex)}" data-name="${esc(f.name)}">Try on</button></div></div></div>`; }).join('')}${coll.map(f => `<a class="coll" href="${esc(f.url)}" target="_blank" rel="noopener">Browse ${esc(f.shop)}'s ${esc(rec.shop)} range</a>`).join('')}</div>`;
+  return `<div class="prods">${picks.map(f => { const hex = (f.colours[0] || {}).hex || '#555'; return `<div class="prod"><img alt="" src="${cardSvg(rec, {hex, name: f.name})}"><div><b>${esc(f.name)}</b><span>${esc(f.shop)}${f.colours.length ? ' · ' + esc(f.colours.map(c => c.name).join(', ')) : ''}</span><div class="pa"><a href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.shop)}</a><button type="button" class="tbtn" data-hex="${esc(hex)}" data-name="${esc(f.name)}">Try on</button></div></div></div>`; }).join('')}${coll.map(f => `<a class="coll" href="${esc(f.url)}" target="_blank" rel="noopener">Browse ${esc(f.shop)}'s ${esc(rec.shop)} range</a>`).join('')}</div>`;
 }
-const tryColour = rec => tryProd && tryProd.style === rec.id ? tryProd.hex : rec.colours[0][1];
+const tryColour = rec => tryProd && tryProd.style === rec.id ? {hex: tryProd.hex, name: tryProd.name} : {hex: rec.colours[0][1], name: rec.colours[0][0]};
 
 /* ---------- recommendations ---------- */
 function faceSize() { return !S.faceMm ? 'medium' : S.faceMm < 118 ? 'small' : S.faceMm > 130 ? 'large' : 'medium'; }
@@ -593,27 +593,77 @@ function lensPath(ctx, kind, w, h, side) {
   else if (kind === 'cateye') { const o = side*w/2, n = -side*w/2; ctx.moveTo(n, y0+h*.2); ctx.quadraticCurveTo(0, y0-h*.05, o+side*w*.08, y0-h*.18); ctx.quadraticCurveTo(o, h*.2, side*w*.15, h/2); ctx.quadraticCurveTo(n, h*.55, n, y0+h*.2); ctx.closePath(); }
 }
 const LENS_H = {rect:.62, square:.85, round:.95, oval:.72, cateye:.7, aviator:.85, hex:.85, brow:.7, rimless:.66, big:.95};
+/* realistic finishes: tortoiseshell, glossy acetate, crystal, polished metal */
+const hexRgb = h => { const n = parseInt(h.replace('#','').slice(0,6), 16); return [n>>16&255, n>>8&255, n&255]; };
+const mix = (h, t, k) => { const a = hexRgb(h), b = hexRgb(t); return `rgb(${a.map((v,i) => Math.round(v + (b[i]-v)*k)).join(',')})`; };
+const light = (h, k) => mix(h, '#ffffff', k), dark = (h, k) => mix(h, '#000000', k);
+function finishOf(fin, st) {
+  const f = typeof fin === 'string' ? {hex: fin, name: ''} : fin, n = (f.name || '').toLowerCase();
+  const kind = /tortoise|havana/.test(n) ? 'tortoise' : /transparent|clear|crystal/.test(n) ? 'clear' : /metal|gold|silver|gunmetal|steel|titanium|champagne|copper/.test(n) || (st.metal && !/acetate/.test(n)) ? 'metal' : 'solid';
+  return {hex: f.hex || '#333', kind};
+}
+const PAT = {};
+function tortoise(ctx, hex) {
+  if (!PAT[hex]) {
+    const N = 220, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+    let seed = parseInt(hex.slice(1), 16) || 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    g.fillStyle = mix(hex, '#b8782e', .35); g.fillRect(0, 0, N, N);
+    g.filter = 'blur(4px)';
+    for (let i = 0; i < 70; i++) {
+      const dk = rnd() < .55; g.fillStyle = dk ? dark(hex, .45 + rnd()*.3) : mix(hex, '#e0a85a', .5 + rnd()*.3);
+      g.globalAlpha = .55 + rnd()*.4; g.beginPath(); g.ellipse(rnd()*N, rnd()*N, 6 + rnd()*22, 4 + rnd()*12, rnd()*3, 0, 7); g.fill();
+    }
+    PAT[hex] = c;
+  }
+  return ctx.createPattern(PAT[hex], 'repeat');
+}
+function paintFor(ctx, fin, lensW, h) {
+  const {hex, kind} = fin;
+  if (kind === 'tortoise') { const p = tortoise(ctx, hex); p.setTransform(new DOMMatrix().scale(lensW/260)); return p; }
+  if (kind === 'metal') { const g = ctx.createLinearGradient(-lensW*.3, -h/2, lensW*.3, h/2); [[0,light(hex,.55)],[.3,hex],[.5,dark(hex,.35)],[.7,light(hex,.35)],[1,dark(hex,.2)]].forEach(([o,c]) => g.addColorStop(o,c)); return g; }
+  const g = ctx.createLinearGradient(0, -h/2, 0, h/2);
+  if (kind === 'clear') { const [r,gg,b] = hexRgb(hex); g.addColorStop(0, `rgba(${r},${gg},${b},.75)`); g.addColorStop(1, `rgba(${r},${gg},${b},.45)`); return g; }
+  g.addColorStop(0, light(hex, .22)); g.addColorStop(.4, hex); g.addColorStop(1, dark(hex, .3)); return g;
+}
 function drawFrame(ctx, st, colour, cx, cy, lensW, gap, angle, scale) {
-  const h = lensW * LENS_H[st.lens], thick = (st.thick ? .085 : st.metal || st.light ? .03 : .055) * lensW * (scale||1);
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
-  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  [-1, 1].forEach(side => {
-    ctx.save(); ctx.translate(side*(gap/2 + lensW/2), 0);
-    lensPath(ctx, st.lens, lensW, h, side);
-    ctx.fillStyle = 'rgba(200,220,235,.14)'; ctx.fill();
-    ctx.strokeStyle = st.lens === 'rimless' ? colour + 'aa' : colour; ctx.lineWidth = st.lens === 'rimless' ? Math.max(1, thick*.5) : thick; ctx.stroke();
-    if (st.lens === 'brow') { ctx.beginPath(); ctx.moveTo(-lensW/2, -h/2 + thick*.6); ctx.lineTo(lensW/2, -h/2 + thick*.6); ctx.lineWidth = thick*2.4; ctx.stroke(); }
-    ctx.restore();
-  });
-  ctx.strokeStyle = colour; ctx.lineWidth = Math.max(1.5, thick*.7);
-  ctx.beginPath(); ctx.moveTo(-gap/2 - thick*.3, -h*.18); ctx.quadraticCurveTo(0, -h*.34, gap/2 + thick*.3, -h*.18); ctx.stroke();
-  const ex = gap/2 + lensW; ctx.lineWidth = Math.max(1.5, thick*.8);
-  [-1,1].forEach(s => { ctx.beginPath(); ctx.moveTo(s*ex, -h*.32); ctx.lineTo(s*(ex + lensW*.16), -h*.36); ctx.stroke(); });
+  const fin = finishOf(colour, st), h = lensW * LENS_H[st.lens];
+  const thick = (st.lens === 'rimless' ? .018 : fin.kind === 'metal' ? .032 : st.thick ? .095 : .07) * lensW * (scale||1);
+  const paint = paintFor(ctx, fin, lensW, h);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const lens = (side, fn) => { ctx.save(); ctx.translate(side*(gap/2 + lensW/2), 0); lensPath(ctx, st.lens, lensW, h, side); fn(side); ctx.restore(); };
+  // lenses: faint tint and a diagonal glare
+  [-1, 1].forEach(side => lens(side, () => {
+    ctx.fillStyle = 'rgba(225,235,245,.12)'; ctx.fill(); ctx.save(); ctx.clip();
+    const g = ctx.createLinearGradient(-lensW*.5, -h*.5, lensW*.1, h*.2); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.45, 'rgba(255,255,255,.28)'); g.addColorStop(.6, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(-lensW, -h, lensW*2, h*2); ctx.restore();
+  }));
+  // bridge and temples behind the rims
+  const ex = gap/2 + lensW, bw = Math.max(1.5, st.lens === 'rimless' ? thick*1.4 : fin.kind === 'metal' ? thick*.8 : thick*.75);
+  ctx.strokeStyle = paint; ctx.lineWidth = bw;
+  ctx.beginPath(); ctx.moveTo(-gap/2 - thick*.3, -h*.16); ctx.quadraticCurveTo(0, -h*.32, gap/2 + thick*.3, -h*.16); ctx.stroke();
+  if (st.lens === 'aviator' || fin.kind === 'metal' && st.lens !== 'rimless') { ctx.beginPath(); ctx.moveTo(-gap/2, -h*.42); ctx.lineTo(gap/2, -h*.42); ctx.lineWidth = bw*.7; ctx.stroke(); }
+  ctx.lineWidth = Math.max(2, fin.kind === 'metal' || st.lens === 'rimless' ? thick*1.1 : thick*.8);
+  [-1,1].forEach(s => { ctx.beginPath(); ctx.moveTo(s*(ex - thick*.2), -h*.3); ctx.lineTo(s*(ex + lensW*.17), -h*.34); ctx.stroke(); });
+  // rims: soft shadow, dark edge, body, then a top highlight
+  const rimW = st.lens === 'rimless' ? Math.max(1, thick) : thick;
+  [-1, 1].forEach(side => lens(side, () => {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = Math.max(2, rimW*1.2); ctx.shadowOffsetY = Math.max(1, rimW*.45);
+    ctx.strokeStyle = fin.kind === 'clear' ? 'rgba(0,0,0,.18)' : 'rgba(0,0,0,.4)'; ctx.lineWidth = rimW + Math.max(1, rimW*.18); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = paint; ctx.lineWidth = rimW; ctx.stroke();
+    if (st.lens === 'brow') { ctx.save(); ctx.beginPath(); ctx.moveTo(-lensW/2, -h/2 + rimW*.7); ctx.lineTo(lensW/2, -h/2 + rimW*.7); ctx.lineWidth = rimW*2.6; ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = rimW; ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.beginPath(); ctx.rect(-lensW, -h, lensW*2, h*.9); ctx.clip(); lensPath(ctx, st.lens, lensW, h, side);
+    ctx.translate(0, -rimW*.18); ctx.strokeStyle = fin.kind === 'metal' ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.38)'; ctx.lineWidth = Math.max(.8, rimW*.2); ctx.stroke(); ctx.restore();
+  }));
+  // hinges, and nose pads on metal frames
+  ctx.fillStyle = fin.kind === 'metal' ? paint : light(fin.hex, .55);
+  [-1,1].forEach(s => { ctx.beginPath(); ctx.roundRect(s > 0 ? ex - thick*.5 : -ex - lensW*.06 + thick*.5, -h*.38, lensW*.06, h*.1, 2); ctx.fill(); });
+  if (fin.kind === 'metal' || st.lens === 'rimless') { ctx.fillStyle = 'rgba(235,240,245,.55)'; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1;
+    [-1,1].forEach(s => { ctx.beginPath(); ctx.ellipse(s*(gap/2 + lensW*.06), h*.12, lensW*.035, lensW*.06, s*.35, 0, 7); ctx.fill(); ctx.stroke(); }); }
   ctx.restore();
 }
 function cardSvg(st, colour) {
-  const c = document.createElement('canvas'); c.width = 600; c.height = 190;
-  drawFrame(c.getContext('2d'), st, colour, 300, 92, 140, 40, 0, 1.2);
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 380; const g = c.getContext('2d'); g.scale(2, 2);
+  drawFrame(g, st, colour, 300, 95, 140, 40, 0, 1.15);
   return c.toDataURL();
 }
 
@@ -677,7 +727,7 @@ function renderResults() {
   $('#resTitle').textContent = `${R.recs[0].name} frames lead for you`;
   $('#resWhy').innerHTML = `<h3>Why these</h3><p>For ${R.shape==='oval'||R.shape==='oblong'?'an':'a'} ${esc(R.shape)} face: ${esc(SHAPES[R.shape].why)}</p><p>A ${esc(R.tone)} undertone suits ${R.tone==='warm'?'golden, earthy shades such as tortoiseshell, honey and olive':R.tone==='cool'?'crisp shades such as black, silver, navy and berry':'most shades; soft tortoise, crystal and dusty tones are especially easy'}.</p><p class="small">Size: ${R.sizes.map(z => esc(SIZE_MM[z])).join('; or ')}.</p>`;
   S.pick = Math.min(S.pick || 0, R.recs.length - 1);
-  $('#recs').innerHTML = R.recs.map((r, i) => `<div class="rec${i===S.pick?' on':''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===S.pick}"><h3>${esc(r.name)} <small>${i===0?'Top pick':'#'+(i+1)}</small></h3><img alt="" src="${cardSvg(r, r.colours[0][1])}" style="width:100%;height:auto;margin:6px 0"><div class="sw">${r.colours.map(c => `<div><i style="background:${c[1]}"></i>${esc(c[0])}</div>`).join('')}</div><ul><li>${esc(r.why)}</li>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul><h4>Real frames in this style</h4>${prodList(r, R)}<p class="small" style="margin:12px 0 0">Search for more ${esc(r.shop)} frames at</p><div class="shops">${SHOPS.map(([n,d]) => `<a href="${shopUrl(d, r)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('');
+  $('#recs').innerHTML = R.recs.map((r, i) => `<div class="rec${i===S.pick?' on':''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===S.pick}"><h3>${esc(r.name)} <small>${i===0?'Top pick':'#'+(i+1)}</small></h3><img alt="" src="${cardSvg(r, {hex: r.colours[0][1], name: r.colours[0][0]})}" style="width:100%;height:auto;margin:6px 0"><div class="sw">${r.colours.map(c => `<div><i style="background:${c[1]}"></i>${esc(c[0])}</div>`).join('')}</div><ul><li>${esc(r.why)}</li>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul><h4>Real frames in this style</h4>${prodList(r, R)}<p class="small" style="margin:12px 0 0">Search for more ${esc(r.shop)} frames at</p><div class="shops">${SHOPS.map(([n,d]) => `<a href="${shopUrl(d, r)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('');
   drawTry(R.recs[S.pick]);
   const ut = undertone();
   const profile = {faceShape:R.shape, faceShapeDetected:S.shapeAuto, faceShapeScores:S.scores && Object.fromEntries(Object.entries(S.scores).map(([k,v]) => [k, +v.toFixed(2)])), faceWidthMm:S.faceMm, undertone:R.tone, undertoneDetected:ut.auto, veinReading:S.vein ? {colour:S.vein.word, call:S.vein.call, confidence:S.vein.conf} : null, frameSize:R.size, frameSizes:R.sizes, vibe:R.vibes, material:arr(q.material), colourway:arr(q.colourway), prescription:q.rx||'unsure', use:arr(q.use),
