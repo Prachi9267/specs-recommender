@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Frame finder</title>
-<meta name="claude:search" content="A spectacles style finder that reads face shape from a selfie and skin undertone from a wrist photo, using face and hand tracking that runs entirely in the browser. A short quiz on frame size, vibe and lens needs follows, then a results page recommends three frame styles and colours and draws them on the photo as a simple try-on. It ends with a live video try-on, links to search matching frames at eyewear shops, and a feedback form. Similar to an optician's face shape guide or a virtual glasses try-on.">
+<meta name="claude:search" content="A spectacles style finder that reads face shape from a selfie and skin undertone from a wrist photo, using face and hand tracking that runs entirely in the browser. A short quiz on frame size, vibe and lens needs follows, then a results page recommends three frame styles and colours and draws them on the photo as a simple try-on. It ends with a live video try-on, matching real frames with direct links to Lenskart, Titan Eye+, Fastrack, John Jacobs and Ray-Ban product pages, and a feedback form. Similar to an optician's face shape guide or a virtual glasses try-on.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -81,6 +81,15 @@ legend{font-weight:600;font-size:17px;padding:0}
 .rec svg{width:100%;height:70px;margin:8px 0}
 .rec ul{margin:8px 0 0;padding-left:18px;font-size:15px}
 textarea{width:100%;font:16px/1.5 Inter,sans-serif;border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);margin-top:6px}
+.rec h4{font:600 15px Inter,sans-serif;margin:16px 0 8px}
+.prods{display:grid;gap:10px}
+.prod{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;background:var(--soft);border-radius:12px;padding:10px}
+.prod img{width:84px;height:auto;background:var(--bg);border-radius:8px}
+.prod b{display:block;font-size:14px;line-height:1.3;font-weight:600}
+.prod span{display:block;font-size:13px;color:var(--mute);text-transform:capitalize}
+.pa{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px}
+.pa a,.coll{color:var(--accink);font-weight:600;font-size:14px}
+.tbtn{min-height:36px;padding:4px 12px;font-size:14px;border-width:1px}
 .shops{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.shops a{color:var(--accink);font-weight:600;font-size:15px;padding:8px 12px;border:1.5px solid var(--line);border-radius:999px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}.shops a:hover{border-color:var(--accink)}
 pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto;font-size:13px;max-height:260px}
 .note{font-size:13px;color:var(--mute)}
@@ -175,7 +184,7 @@ pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto;font-
 </section>
 
 <section id="s-quiz">
-  <div class="quizgrid" style="padding-bottom:8px"><div><h2>How do you want to wear them?</h2><p class="lede">Six quick picks. Answers are saved in this browser only.</p></div></div>
+  <div class="quizgrid" style="padding-bottom:8px"><div><h2>How do you want to wear them?</h2><p class="lede">Six quick questions. Most take more than one answer. Answers are saved in this browser only.</p></div></div>
   <div class="quizgrid" id="quiz"></div>
   <div class="foot"><a class="btn pri" href="#results">See my frames</a></div>
 </section>
@@ -253,23 +262,26 @@ const COLOURS = {
   neutral:{office:[['Black','#151515'],['Soft tortoise','#8a6045'],['Champagne metal','#cbb994']],everyday:[['Clear crystal','#d9dde0'],['Dusty rose','#c98f8f'],['Soft tortoise','#8a6045']],funky:[['Teal','#1b8a8a'],['Lilac','#b49ad6'],['Red','#c8262a']],bold:[['Black','#151515'],['Deep teal','#0e5a5e'],['Tortoise','#6f4527']]}
 };
 const QUIZ = [
-  {k:'vibe', q:'What vibe are you after?', o:'everyday:Everyday|office:Office and polished|funky:Funky and playful|bold:Bold statement'},
-  {k:'size', q:'How big should they feel?', hint:'Not sure uses the width the face tracker estimated.', o:'snug:Small and neat|standard:Standard|large:Large and roomy|auto:Not sure, use my face'},
-  {k:'material', q:'Frame material', o:'acetate:Thick plastic (acetate)|metal:Thin metal|light:As light as possible|any:No preference'},
-  {k:'colourway', q:'How much colour?', o:'neutral:Classic neutrals|some:A little colour|lots:Bright and colourful'},
+  {k:'vibe', multi:1, q:'What vibe are you after?', o:'everyday:Everyday|office:Office and polished|funky:Funky and playful|bold:Bold statement'},
+  {k:'size', multi:1, q:'How big should they feel?', hint:'Not sure uses the width the face tracker estimated.', o:'snug:Small and neat|standard:Standard|large:Large and roomy|auto:Not sure, use my face'},
+  {k:'material', multi:1, q:'Frame material', o:'acetate:Thick plastic (acetate)|metal:Thin metal|light:As light as possible|any:No preference'},
+  {k:'colourway', multi:1, q:'How much colour?', o:'neutral:Classic neutrals|some:A little colour|lots:Bright and colourful'},
   {k:'rx', q:'How strong is your prescription?', hint:'Strong lenses are thicker at the edges, which suits smaller, fuller frames.', o:'none:None or reading only|mild:Mild|strong:Strong, more than ±4|unsure:Not sure'},
-  {k:'use', q:'Where will you wear them most?', o:'screen:Screens and work|allday:All day, everywhere|outdoor:Outdoors and driving|events:Going out'}
+  {k:'use', multi:1, q:'Where will you wear them most?', o:'screen:Screens and work|allday:All day, everywhere|outdoor:Outdoors and driving|events:Going out'}
 ];
 
 /* ---------- chips ---------- */
-function chips(el, key, opts, get, set) {
-  el.innerHTML = opts.split('|').map(p => { const [v,l] = p.split(':'); return `<label class="chip"><input type="radio" name="${key}" value="${v}"${get()===v?' checked':''}><span>${esc(l)}</span></label>`; }).join('');
-  el.addEventListener('change', e => { set(e.target.value); save(); renderAll(); });
+function chips(el, key, opts, get, set, multi) {
+  const on = v => multi ? (get() || []).includes(v) : get() === v;
+  el.innerHTML = opts.split('|').map(p => { const [v,l] = p.split(':'); return `<label class="chip"><input type="${multi?'checkbox':'radio'}" name="${key}" value="${v}"${on(v)?' checked':''}><span>${esc(l)}</span></label>`; }).join('');
+  el.addEventListener('change', e => { set(multi ? [...el.querySelectorAll('input:checked')].map(i => i.value) : e.target.value); save(); renderAll(); });
 }
+const arr = v => Array.isArray(v) ? v : v ? [v] : [];
 chips($('#shapePick'), 'shapePick', Object.keys(SHAPES).map(s => `${s}:${s[0].toUpperCase()+s.slice(1)}`).join('|'), () => S.shape, v => S.shape = v);
 document.querySelectorAll('[data-k]').forEach(el => chips(el, el.dataset.k, el.dataset.o, () => S[el.dataset.k], v => S[el.dataset.k] = v));
-$('#quiz').innerHTML = QUIZ.map(q => `<fieldset class="q"><legend>${esc(q.q)}</legend>${q.hint?`<p class="small">${esc(q.hint)}</p>`:''}<div class="chips" id="q-${q.k}"></div></fieldset>`).join('');
-QUIZ.forEach(q => chips($('#q-'+q.k), 'q'+q.k, q.o, () => S.quiz[q.k], v => S.quiz[q.k] = v));
+QUIZ.forEach(q => { if (q.multi && S.quiz[q.k] && !Array.isArray(S.quiz[q.k])) S.quiz[q.k] = [S.quiz[q.k]]; });
+$('#quiz').innerHTML = QUIZ.map(q => `<fieldset class="q"><legend>${esc(q.q)}</legend><p class="small">${q.multi ? 'Pick as many as you like.' : 'Pick one.'}${q.hint ? ' ' + esc(q.hint) : ''}</p><div class="chips" id="q-${q.k}"></div></fieldset>`).join('');
+QUIZ.forEach(q => chips($('#q-'+q.k), 'q'+q.k, q.o, () => S.quiz[q.k], v => S.quiz[q.k] = v, q.multi));
 
 /* ---------- MediaPipe loading (own files, so it runs inside the artifact sandbox) ---------- */
 let MP = null, faceL = null, handL = null, loading = null;
@@ -507,33 +519,65 @@ function undertone() {
 const SHOPS = [['Lenskart','lenskart.com'],['Titan Eye+','titaneyeplus.com'],['Fastrack','fastrack.in'],['John Jacobs','johnjacobseyewear.com'],['Ray-Ban','ray-ban.com']];
 const shopUrl = (domain, r) => 'https://www.google.com/search?q=' + encodeURIComponent(`site:${domain} ${r.shop} ${r.colours[0][0]} eyeglasses`);
 
-/* ---------- recommendations ---------- */
-function sizeOf() {
-  const q = S.quiz.size;
-  if (q && q !== 'auto') return {snug:'small', standard:'medium', large:'large'}[q];
-  if (!S.faceMm) return 'medium';
-  return S.faceMm < 118 ? 'small' : S.faceMm > 130 ? 'large' : 'medium';
+/* ---------- real frames list (frames.json: names and links only) ---------- */
+let FRAMES = [];
+fetch('frames.json').then(r => r.ok ? r.json() : []).then(d => { FRAMES = Array.isArray(d) ? d : []; renderResults(); }).catch(() => {});
+let tryProd = null; // {style, hex, name}
+function matchFrames(rec, R) {
+  const palNames = rec.colours.map(c => c[0].toLowerCase());
+  return FRAMES.filter(f => !f.collection && f.styles.includes(rec.id)).map(f => {
+    let sc = f.styles[0] === rec.id ? 1 : 0;
+    const fams = f.colours.map(c => c.family);
+    if (fams.includes(R.tone)) sc += 2; else if (fams.includes('neutral')) sc += 1; else if (fams.length && R.tone !== 'neutral') sc -= 1;
+    if (f.colours.some(c => palNames.some(n => n.includes(c.name) || c.name.includes(n.split(' ').pop())))) sc += 1.5;
+    if (f.size && R.sizes.includes(f.size)) sc += 1; else if (f.size) sc -= 1;
+    if (f.material && R.mats.includes(f.material === 'metal' ? 'metal' : 'acetate')) sc += 1;
+    if (rec.id !== 'rimless' && f.styles.includes('rimless') && S.quiz.rx === 'strong') sc -= 3;
+    return {...f, sc};
+  }).sort((a,b) => b.sc - a.sc);
 }
+function prodList(rec, R) {
+  const all = matchFrames(rec, R), picks = [], shops = {};
+  for (const f of all) { if (picks.length >= 4) break; if ((shops[f.shop] || 0) >= 2) continue; shops[f.shop] = (shops[f.shop] || 0) + 1; picks.push(f); }
+  const coll = FRAMES.filter(f => f.collection && f.styles.includes(rec.id));
+  if (!picks.length && !coll.length) return '<p class="small">No frames in this style on the list yet. Use the shop searches below.</p>';
+  return `<div class="prods">${picks.map(f => { const hex = (f.colours[0] || {}).hex || '#555'; return `<div class="prod"><img alt="" src="${cardSvg(rec, hex)}"><div><b>${esc(f.name)}</b><span>${esc(f.shop)}${f.colours.length ? ' · ' + esc(f.colours.map(c => c.name).join(', ')) : ''}</span><div class="pa"><a href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.shop)}</a><button type="button" class="tbtn" data-hex="${esc(hex)}" data-name="${esc(f.name)}">Try on</button></div></div></div>`; }).join('')}${coll.map(f => `<a class="coll" href="${esc(f.url)}" target="_blank" rel="noopener">Browse ${esc(f.shop)}'s ${esc(rec.shop)} range</a>`).join('')}</div>`;
+}
+const tryColour = rec => tryProd && tryProd.style === rec.id ? tryProd.hex : rec.colours[0][1];
+
+/* ---------- recommendations ---------- */
+function faceSize() { return !S.faceMm ? 'medium' : S.faceMm < 118 ? 'small' : S.faceMm > 130 ? 'large' : 'medium'; }
+function sizesOf() {
+  const m = {snug:'small', standard:'medium', large:'large'}, q = arr(S.quiz.size);
+  const out = q.filter(v => v !== 'auto').map(v => m[v]);
+  if (!out.length || q.includes('auto')) out.push(faceSize());
+  return [...new Set(out)].sort((a,b) => ['small','medium','large'].indexOf(a) - ['small','medium','large'].indexOf(b));
+}
+function sizeOf() { const s = sizesOf(); return s.includes(faceSize()) ? faceSize() : s[0]; }
 const SIZE_MM = {small:'lens about 47 to 50 mm, total width under 130 mm', medium:'lens about 51 to 53 mm, total width 130 to 138 mm', large:'lens about 54 mm or more, total width over 138 mm'};
 function recommend() {
-  const shape = S.shape || 'oval', vibe = S.quiz.vibe || 'everyday', mat = S.quiz.material || 'any', rx = S.quiz.rx, size = sizeOf(), cw = S.quiz.colourway || 'some';
+  const shape = S.shape || 'oval', vibes = arr(S.quiz.vibe).length ? arr(S.quiz.vibe) : ['everyday'], vibe = vibes[0], mats = arr(S.quiz.material), rx = S.quiz.rx, sizes = sizesOf(), size = sizeOf(), cws = arr(S.quiz.colourway), uses = arr(S.quiz.use);
   const tone = undertone().final;
   const ranked = STYLES.map(st => {
-    let s = st.fit[shape]*2 + st.vibe[vibe];
+    let s = st.fit[shape]*2 + vibes.reduce((a, v) => a + st.vibe[v], 0) / vibes.length + Math.max(...vibes.map(v => st.vibe[v])) * .5;
     const notes = [];
-    if (mat === 'metal' && st.metal) s += 1.5; if (mat === 'acetate' && st.thick) s += 1.5; if (mat === 'light' && st.light) s += 2; if (mat === 'light' && st.thick) s -= 1;
+    if (mats.includes('metal') && st.metal) s += 1.5; if (mats.includes('acetate') && st.thick) s += 1.5; if (mats.includes('light') && st.light) s += 2; if (mats.length === 1 && mats[0] === 'light' && st.thick) s -= 1;
     if (rx === 'strong') { if (st.id === 'rimless') { s -= 3; notes.push('Strong lenses show their thick edges in rimless frames.'); } if (st.id === 'oversize') { s -= 2; } if (st.thick) notes.push('A thick rim hides lens edge thickness well.'); }
-    if (size === 'small' && st.id === 'oversize') s -= 1.5;
-    if (S.quiz.use === 'screen' && (st.id === 'rect' || st.id === 'browline')) s += .5;
-    if (S.quiz.use === 'outdoor' && st.id === 'aviator') s += 1;
-    if (S.quiz.use === 'events' && (st.id === 'cateye' || st.id === 'geo')) s += .5;
+    if (!sizes.includes('large') && st.id === 'oversize') s -= 1.5;
+    if (uses.includes('screen') && (st.id === 'rect' || st.id === 'browline')) s += .5;
+    if (uses.includes('outdoor') && st.id === 'aviator') s += 1;
+    if (uses.includes('events') && (st.id === 'cateye' || st.id === 'geo')) s += .5;
     return {...st, score:s, notes};
   }).sort((a,b) => b.score - a.score).slice(0,3);
-  let pal = COLOURS[tone][vibe];
-  if (cw === 'lots') pal = [...COLOURS[tone].funky.slice(0,2), pal[0]];
-  if (cw === 'neutral' && (vibe === 'funky' || vibe === 'bold')) pal = [...COLOURS[tone].office.slice(0,2), pal[0]];
-  const recs = ranked.map((r, i) => ({...r, colours:[pal[i % 3], pal[(i+1) % 3]]}));
-  return {shape, tone, vibe, size, recs};
+  const pv = [...vibes];
+  if (cws.includes('lots') && !pv.includes('funky')) pv.push('funky');
+  if (cws.includes('neutral') && !pv.includes('office')) pv.unshift('office');
+  if (cws.length === 1 && cws[0] === 'neutral') { const i = pv.indexOf('funky'); if (i > -1) pv.splice(i, 1); }
+  if (!pv.length) pv.push('everyday');
+  const pal = [], seen = new Set();
+  for (let i = 0; i < 3; i++) for (const v of pv) { const c = COLOURS[tone][v][i]; if (!seen.has(c[0])) { seen.add(c[0]); pal.push(c); } }
+  const recs = ranked.map((r, i) => ({...r, colours:[pal[i % pal.length], pal[(i+1) % pal.length]]}));
+  return {shape, tone, vibe:vibes.join(', '), vibes, size, sizes, recs, mats};
 }
 
 /* ---------- frame drawing (shared by cards and try-on) ---------- */
@@ -580,7 +624,7 @@ function drawTry(rec) {
   if (!facePhoto || !faceLm) {
     cv.width = 800; cv.height = 600; ctx.fillStyle = '#191919'; ctx.fillRect(0,0,800,600);
     ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.ellipse(400,320,190,250,0,0,7); ctx.fill();
-    if (rec) drawFrame(ctx, rec, rec.colours[0][1], 400, 270, 150, 46, 0);
+    if (rec) drawFrame(ctx, rec, tryColour(rec), 400, 270, 150, 46, 0);
     msg.textContent = 'Do the face step in this visit to see the frames on your own photo. Photos are never saved.';
     return;
   }
@@ -594,7 +638,7 @@ function placeFrame(ctx, lmk, W, H, rec) {
   const L = p(468), R = p(473), ang = Math.atan2(R[1]-L[1], R[0]-L[0]), ipd = dist(L, R), face = dist(p(234), p(454));
   const lensW = Math.max(ipd * .8, Math.min(ipd * 1.02, face * .44)) * (sizeOf() === 'large' ? 1.06 : sizeOf() === 'small' ? .94 : 1) * (rec.lens === 'big' ? 1.08 : 1);
   const gap = ipd - lensW;
-  drawFrame(ctx, rec, rec.colours[0][1], (L[0]+R[0])/2, (L[1]+R[1])/2 + lensW*.04, lensW, Math.max(gap, lensW*.12), ang);
+  drawFrame(ctx, rec, tryColour(rec), (L[0]+R[0])/2, (L[1]+R[1])/2 + lensW*.04, lensW, Math.max(gap, lensW*.12), ang);
 }
 
 /* ---------- render ---------- */
@@ -627,23 +671,32 @@ function renderAll() {
 }
 function renderResults() {
   const R = recommend(), q = S.quiz;
-  const prof = [['Face shape', R.shape, 'face'], ['Undertone', R.tone, 'tone'], ['Frame size', R.size, 'quiz'], ['Vibe', R.vibe, 'quiz']];
+  const prof = [['Face shape', R.shape, 'face'], ['Undertone', R.tone, 'tone'], ['Frame size', R.sizes.join(' or '), 'quiz'], ['Vibe', R.vibe, 'quiz']];
   $('#prof').innerHTML = prof.map(([l,v,h]) => `<div><span class="small">${l}</span><b>${esc(v)}</b><a href="#${h}">Change</a></div>`).join('');
   if (!S.shape) $('#prof').insertAdjacentHTML('beforeend', '<p class="small" style="grid-column:1/-1">No face shape yet, so these assume oval.</p>');
   $('#resTitle').textContent = `${R.recs[0].name} frames lead for you`;
-  $('#resWhy').innerHTML = `<h3>Why these</h3><p>For ${R.shape==='oval'||R.shape==='oblong'?'an':'a'} ${esc(R.shape)} face: ${esc(SHAPES[R.shape].why)}</p><p>A ${esc(R.tone)} undertone suits ${R.tone==='warm'?'golden, earthy shades such as tortoiseshell, honey and olive':R.tone==='cool'?'crisp shades such as black, silver, navy and berry':'most shades; soft tortoise, crystal and dusty tones are especially easy'}.</p><p class="small">Size: ${esc(SIZE_MM[R.size])}.</p>`;
+  $('#resWhy').innerHTML = `<h3>Why these</h3><p>For ${R.shape==='oval'||R.shape==='oblong'?'an':'a'} ${esc(R.shape)} face: ${esc(SHAPES[R.shape].why)}</p><p>A ${esc(R.tone)} undertone suits ${R.tone==='warm'?'golden, earthy shades such as tortoiseshell, honey and olive':R.tone==='cool'?'crisp shades such as black, silver, navy and berry':'most shades; soft tortoise, crystal and dusty tones are especially easy'}.</p><p class="small">Size: ${R.sizes.map(z => esc(SIZE_MM[z])).join('; or ')}.</p>`;
   S.pick = Math.min(S.pick || 0, R.recs.length - 1);
-  $('#recs').innerHTML = R.recs.map((r, i) => `<div class="rec${i===S.pick?' on':''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===S.pick}"><h3>${esc(r.name)} <small>${i===0?'Top pick':'#'+(i+1)}</small></h3><img alt="" src="${cardSvg(r, r.colours[0][1])}" style="width:100%;height:auto;margin:6px 0"><div class="sw">${r.colours.map(c => `<div><i style="background:${c[1]}"></i>${esc(c[0])}</div>`).join('')}</div><ul><li>${esc(r.why)}</li>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul><p class="small" style="margin:12px 0 0">Find ${esc(r.shop)} frames at</p><div class="shops">${SHOPS.map(([n,d]) => `<a href="${shopUrl(d, r)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('');
+  $('#recs').innerHTML = R.recs.map((r, i) => `<div class="rec${i===S.pick?' on':''}" data-i="${i}" role="button" tabindex="0" aria-pressed="${i===S.pick}"><h3>${esc(r.name)} <small>${i===0?'Top pick':'#'+(i+1)}</small></h3><img alt="" src="${cardSvg(r, r.colours[0][1])}" style="width:100%;height:auto;margin:6px 0"><div class="sw">${r.colours.map(c => `<div><i style="background:${c[1]}"></i>${esc(c[0])}</div>`).join('')}</div><ul><li>${esc(r.why)}</li>${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul><h4>Real frames in this style</h4>${prodList(r, R)}<p class="small" style="margin:12px 0 0">Search for more ${esc(r.shop)} frames at</p><div class="shops">${SHOPS.map(([n,d]) => `<a href="${shopUrl(d, r)}" target="_blank" rel="noopener">${n}</a>`).join('')}</div></div>`).join('');
   drawTry(R.recs[S.pick]);
   const ut = undertone();
-  const profile = {faceShape:R.shape, faceShapeDetected:S.shapeAuto, faceShapeScores:S.scores && Object.fromEntries(Object.entries(S.scores).map(([k,v]) => [k, +v.toFixed(2)])), faceWidthMm:S.faceMm, undertone:R.tone, undertoneDetected:ut.auto, veinReading:S.vein ? {colour:S.vein.word, call:S.vein.call, confidence:S.vein.conf} : null, frameSize:R.size, vibe:R.vibe, material:q.material||'any', colourway:q.colourway||'some', prescription:q.rx||'unsure', use:q.use||null,
+  const profile = {faceShape:R.shape, faceShapeDetected:S.shapeAuto, faceShapeScores:S.scores && Object.fromEntries(Object.entries(S.scores).map(([k,v]) => [k, +v.toFixed(2)])), faceWidthMm:S.faceMm, undertone:R.tone, undertoneDetected:ut.auto, veinReading:S.vein ? {colour:S.vein.word, call:S.vein.call, confidence:S.vein.conf} : null, frameSize:R.size, frameSizes:R.sizes, vibe:R.vibes, material:arr(q.material), colourway:arr(q.colourway), prescription:q.rx||'unsure', use:arr(q.use),
     recommendedStyles:R.recs.map(r => r.id), recommendedColours:[...new Set(R.recs.flatMap(r => r.colours.map(c => c[0])))],
     feedback:S.fbHappy || S.fbText ? {happy:S.fbHappy || null, comments:S.fbText || ''} : null,
-    catalogueFilter:{shapes:R.recs.map(r => r.id), size:R.size, colourFamily:R.tone, excludeRimless:q.rx === 'strong'}};
+    catalogueFilter:{shapes:R.recs.map(r => r.id), sizes:R.sizes, colourFamily:R.tone, excludeRimless:q.rx === 'strong'}};
   $('#profJson').textContent = JSON.stringify(profile, null, 2);
 }
 $('#recs').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rec')) { e.preventDefault(); e.target.click(); } });
-$('#recs').addEventListener('click', e => { if (e.target.closest('a')) return; const b = e.target.closest('.rec'); if (!b) return; S.pick = +b.dataset.i; save(); renderResults(); });
+$('#recs').addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const b = e.target.closest('.rec'); if (!b) return;
+  const t = e.target.closest('.tbtn');
+  S.pick = +b.dataset.i; save();
+  const rec = recommend().recs[S.pick];
+  tryProd = t ? {style: rec.id, hex: t.dataset.hex, name: t.dataset.name} : null;
+  renderResults();
+  if (t) { $('#tryStage').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center'}); $('#tryMsg').textContent = liveTry ? '' : 'Trying on: ' + t.dataset.name; }
+});
 $('#copyBtn').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#profJson').textContent); $('#copyBtn').textContent = 'Copied'; } catch(e) { $('#copyBtn').textContent = 'Copy blocked: select the text below'; } setTimeout(() => $('#copyBtn').textContent = 'Copy profile', 2500); });
 $('#resetBtn').addEventListener('click', () => { S = {shape:null, shapeAuto:null, scores:null, faceMm:null, vein:null, jewel:null, sun:null, toneOverride:'auto', quiz:{}, pick:0}; $('#fbText').value = ''; facePhoto = faceLm = null; save(); location.hash = '#face'; location.reload(); });
 
